@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse, Response
 from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
-from sqlalchemy import func
+from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from app.auth import get_usuario_logado
@@ -15,6 +15,7 @@ from app.models.filial import FILIAIS
 from app.models.produtos import Produto, CATEGORIAS_PDV
 from app.models.venda import Venda, ItemVenda
 from app.models.pedido_cliente import PedidoCliente
+from app.models.usuario import Usuario
 
 router = APIRouter(prefix="/cliente", tags=["Canamaniaco"])
 templates = Jinja2Templates(directory="app/templates")
@@ -46,13 +47,14 @@ def inicio(request: Request, db: Session = Depends(get_db), usuario=Depends(get_
     mais_comprados = (db.query(ItemVenda.produto_nome.label("produto_nome"),
                                func.sum(ItemVenda.quantidade).label("quantidade"))
                       .join(Venda, Venda.id == ItemVenda.venda_id)
-                      .filter(Venda.usuario_id == usuario["id"])
+                      .filter(or_(Venda.usuario_id == usuario["id"], Venda.canamaniaco_id == usuario["id"]))
                       .group_by(ItemVenda.produto_nome)
                       .order_by(func.sum(ItemVenda.quantidade).desc(), ItemVenda.produto_nome)
                       .limit(3).all())
     return templates.TemplateResponse(request, "cliente/dashboard.html", {
         "request": request, "usuario": usuario,
         "mais_vendidos": mais_vendidos, "mais_comprados": mais_comprados,
+        "pontos_fidelidade": db.query(Usuario.pontos).filter(Usuario.id == usuario["id"]).scalar() or 0,
     })
 
 

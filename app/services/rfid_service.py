@@ -34,7 +34,7 @@ class RFIDSerialService:
     def __init__(self, session_factory=SessionLocal, serial_factory=None, port=None):
         self._sessions = session_factory
         self._serial_factory = serial_factory
-        self._port = port or os.getenv("ARDUINO_PORT")
+        self._port = port or os.getenv("ARDUINO_PORT", "COM20")
         self._configured_port = self._port
         self._serial = None
         self._thread = None
