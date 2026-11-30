@@ -30,17 +30,17 @@
                 <h2 id="titulo-recuperacao">Verifique seu e-mail</h2>
                 <p class="login-lead">Se houver uma conta ativa com esse endereço, enviaremos um link para redefinir sua senha. O link é válido por 30 minutos.</p>
                 <p class="login-feedback login-feedback--success"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Solicitação recebida com segurança.</p>
-                <a class="recovery-back" href="/"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Voltar para o login</a>
+                <a class="recovery-back" href="{{ '/acesso/usuario' if request.query_params.get('origem') == 'cliente' else '/auth/login' }}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Voltar para o login</a>
                 {% else %}
                 <p class="eyebrow">Área da equipe</p>
                 <h2 id="titulo-recuperacao">Esqueceu a senha?</h2>
                 <p class="login-lead">Informe o e-mail cadastrado e enviaremos um link para criar uma nova senha.</p>
                 {% if erro %}<p class="login-feedback login-feedback--error">{{ erro }}</p>{% endif %}
-                <form action="/auth/esqueci-senha" method="post">
+                <form action="/auth/esqueci-senha{% if request.query_params.get('origem') == 'cliente' %}?origem=cliente{% endif %}" method="post">
                     <label>E-mail cadastrado<input type="email" name="email" id="email" value="{{ email or '' }}" placeholder="voce@canamania.com" autocomplete="email" required autofocus></label>
                     <button type="submit">Enviar link de recuperação <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
                 </form>
-                <a class="recovery-back" href="/"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Voltar para o login</a>
+                <a class="recovery-back" href="{{ '/acesso/usuario' if request.query_params.get('origem') == 'cliente' else '/auth/login' }}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Voltar para o login</a>
                 {% endif %}
             </section>
         </section>
