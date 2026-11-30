@@ -28,6 +28,15 @@ def garantir_estoque_filiais(db: Session, produto: Produto | None = None) -> Non
     alterou = False
     for item in produtos:
         existentes = {saldo.filial for saldo in item.estoques_filiais}
+        if not existentes and item.estoque_atual < 0:
+            item.estoque_atual = 0
+            alterou = True
+        saldos_negativos = [saldo for saldo in item.estoques_filiais if saldo.quantidade < 0]
+        if saldos_negativos:
+            for saldo in saldos_negativos:
+                saldo.quantidade = 0
+            item.estoque_atual = sum(saldo.quantidade for saldo in item.estoques_filiais)
+            alterou = True
         for filial in FILIAIS:
             if filial not in existentes:
                 quantidade = item.estoque_atual if filial == "Carrão (Fábrica)" and not existentes else 0
@@ -206,8 +215,22 @@ def transferir_estoque(
     if not origem or not destino or origem.quantidade < quantidade:
         return RedirectResponse("/estoque/?erro=transferencia", status_code=303)
     origem_antes, destino_antes = origem.quantidade, destino.quantidade
-    origem.quantidade -= quantidade
-    destino.quantidade += quantidade
+    baixou = db.query(EstoqueFilial).filter(
+        EstoqueFilial.id == origem.id,
+        EstoqueFilial.quantidade >= quantidade,
+    ).update(
+        {EstoqueFilial.quantidade: EstoqueFilial.quantidade - quantidade},
+        synchronize_session=False,
+    )
+    if baixou != 1:
+        db.rollback()
+        return RedirectResponse("/estoque/?erro=transferencia", status_code=303)
+    db.query(EstoqueFilial).filter(EstoqueFilial.id == destino.id).update(
+        {EstoqueFilial.quantidade: EstoqueFilial.quantidade + quantidade},
+        synchronize_session=False,
+    )
+    db.refresh(origem)
+    db.refresh(destino)
     db.add(TransferenciaEstoque(
         produto_id=produto.id, produto_nome=produto.nome,
         usuario_id=usuario.id, usuario_nome=usuario.nome,

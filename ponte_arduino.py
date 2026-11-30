@@ -44,7 +44,7 @@ async def executar(url: str, token: str, porta: str, baudrate: int):
 def main():
     parser = argparse.ArgumentParser(description="Conecta o Arduino local ao Cana Mania no Render.")
     parser.add_argument("--url", default=os.getenv("ARDUINO_BRIDGE_URL"), help="Ex.: wss://seu-servico.onrender.com/ws/arduino")
-    parser.add_argument("--port", default=os.getenv("ARDUINO_PORT", "COM11"))
+    parser.add_argument("--port", default=os.getenv("ARDUINO_PORT", "COM20"))
     parser.add_argument("--baudrate", type=int, default=9600)
     args = parser.parse_args()
     token = os.getenv("ARDUINO_BRIDGE_TOKEN", "").strip()

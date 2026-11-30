@@ -65,7 +65,7 @@ def pagar_pedido_cliente(codigo: str, request: Request, forma_pagamento: str = F
     itens = json.loads(pedido.itens_json)
     venda_dados = {"carrinho_json": json.dumps([{"produto_id": item["produto_id"], "quantidade": item["quantidade"]} for item in itens]),
         "observacao": "Pedido " + pedido.codigo, "funcionario_comprador_id": "",
-        "desconto_manual_percentual": "", "cortesia": "false", "forma_pagamento": forma_pagamento,
+        "desconto_manual_percentual": "", "cortesia": "false", "canamaniaco_id": str(cliente.id) if cliente.role == "cliente" else "", "pontos_resgatar": "0", "forma_pagamento": forma_pagamento,
         "forma_pagamento_2": "", "valor_pagamento_1": "", "valor_pagamento_2": "", "filial": pedido.filial}
     total_centavos = round(float(pedido.total) * 100)
     try:
@@ -123,6 +123,8 @@ def confirmar_pix_pedido_cliente(codigo: str, db: Session = Depends(get_db), usu
         "funcionario_comprador_id": "",
         "desconto_manual_percentual": "",
         "cortesia": "false",
+        "canamaniaco_id": str(cliente.id) if cliente.role == "cliente" else "",
+        "pontos_resgatar": "0",
         "forma_pagamento": "pix",
         "forma_pagamento_2": "",
         "valor_pagamento_1": "",
@@ -133,9 +135,7 @@ def confirmar_pix_pedido_cliente(codigo: str, db: Session = Depends(get_db), usu
     try:
         from app.controllers.pdv_controller import finalizar_venda
         db.info["rfid_venda"] = True
-        # O recebimento já foi conferido; registre a venda mesmo se o saldo
-        # caiu desde a criação do pedido. O estoque poderá ficar negativo.
-        db.info["pix_recebido_pedido_cliente"] = True
+        # A finalização valida e baixa o estoque atomicamente, mesmo com Pix recebido.
         resposta = finalizar_venda(request=None, db=db, usuario=cliente_ctx, **venda_dados)
         if not resposta.headers.get("location", "").startswith("/pdv/venda/"):
             raise ValueError("Nao foi possivel concluir a venda. Confira o estoque.")

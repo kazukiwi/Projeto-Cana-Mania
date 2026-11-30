@@ -9,12 +9,12 @@
 # ============================================================
 
 import json
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from datetime import date, datetime, time, timedelta, timezone
 from fastapi import APIRouter, Depends, Request, Form, HTTPException
 from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
-from sqlalchemy import func
+from sqlalchemy import func, case
 from sqlalchemy.orm import Session
 
 from app.database import Session as SessionLocal, get_db
@@ -253,7 +253,9 @@ def gerar_pix_carrinho(
     if not desconto_manual.is_finite() or desconto_manual < 0 or desconto_manual > 100:
         raise HTTPException(status_code=400, detail="Desconto inválido.")
     desconto_percentual = min(Decimal("100"), (Decimal("15") if funcionario_comprador else Decimal("0")) + desconto_manual)
-    total = (total * (Decimal("100") - desconto_percentual) / Decimal("100")).quantize(Decimal("0.01"))
+    total_bruto_pix = total.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    desconto_pix = (total_bruto_pix * desconto_percentual / Decimal("100")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    total = total_bruto_pix - desconto_pix
     try:
         pontos = int(pontos_resgatar or "0")
         canamaniaco = db.query(Usuario).filter(Usuario.id == int(canamaniaco_id or 0), Usuario.role == "cliente", Usuario.ativo.is_(True)).first() if canamaniaco_id and canamaniaco_id != "0" else None
@@ -290,6 +292,7 @@ def finalizar_venda(
     funcionario_comprador_id: str = Form(""),
     desconto_manual_percentual: str = Form(""),
     cortesia: str = Form("false"),
+    pix_confirmado: str = Form("false"),
     canamaniaco_id: str = Form(""),
     pontos_resgatar: str = Form("0"),
     forma_pagamento: str = Form(""),
@@ -309,8 +312,6 @@ def finalizar_venda(
         {"produto_id": 2, "nome": "Caderno", "preco": 15.00, "quantidade": 1}
     ]
     """
-    if not db.info.get("rfid_venda"):
-        return RedirectResponse(url="/pdv?erro=rfid", status_code=302)
     if filial not in FILIAIS:
         return RedirectResponse(url="/pdv?erro=filial", status_code=302)
     cortesia_ativa = cortesia.strip().lower() in {"1", "true", "on", "sim"}
@@ -324,6 +325,14 @@ def finalizar_venda(
     if forma_pagamento not in FORMAS_PAGAMENTO:
         return RedirectResponse(url="/pdv?erro=pagamento", status_code=302)
     forma_pagamento_2 = forma_pagamento_2.strip()
+    pix_manual_confirmado = pix_confirmado.strip().lower() in {"1", "true", "on", "sim"}
+    if not db.info.get("rfid_venda") and not (
+        pix_manual_confirmado
+        and forma_pagamento == "pix"
+        and forma_pagamento_2 == ""
+        and usuario.get("role") in {"admin", "funcionario"}
+    ):
+        return RedirectResponse(url="/pdv?erro=rfid", status_code=302)
     try:
         itens = json.loads(carrinho_json)
     except (json.JSONDecodeError, ValueError):
@@ -421,10 +430,7 @@ def finalizar_venda(
                 EstoqueFilial.filial == filial,
             ).with_for_update().first()
             quantidade_total_produto = quantidades_por_produto.get(produto.id, 0) + qtd
-            if (
-                (not saldo_filial or quantidade_total_produto > saldo_filial.quantidade)
-                and not db.info.get("pix_recebido_pedido_cliente")
-            ):
+            if not saldo_filial or quantidade_total_produto > saldo_filial.quantidade:
                 return RedirectResponse(url=f"/pdv?erro=estoque&produto={produto.nome}", status_code=302)
             quantidades_por_produto[produto.id] = quantidade_total_produto
         try:
@@ -478,12 +484,14 @@ def finalizar_venda(
         })
 
     # ── Calcula desconto e total final
-    desconto_valor = float((Decimal(str(total_bruto)) * desconto_percentual / Decimal("100")).quantize(Decimal("0.01")))
-    total_apos_percentual = round(total_bruto - desconto_valor, 2)
+    total_bruto_decimal = Decimal(str(round(total_bruto, 2))).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    desconto_valor_decimal = (total_bruto_decimal * desconto_percentual / Decimal("100")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    desconto_valor = float(desconto_valor_decimal)
+    total_apos_percentual = total_bruto_decimal - desconto_valor_decimal
     valor_pontos = Decimal(pontos_usados) / Decimal("100")
     if pontos_usados > (canamaniaco.pontos if canamaniaco else 0) or (pontos_usados and valor_pontos >= Decimal(str(total_apos_percentual))):
         return RedirectResponse(url="/pdv?erro=pontos", status_code=302)
-    total_liquido = round(total_apos_percentual - float(valor_pontos), 2)
+    total_liquido = float(total_apos_percentual - valor_pontos)
     valor_pagamento_1_db = total_liquido
     valor_pagamento_2_db = None
     if forma_pagamento_2:
@@ -521,13 +529,28 @@ def finalizar_venda(
         marcadores_observacao.append(observacao.strip())
     observacao = " | ".join(marcadores_observacao)[:255] or None
 
+    pontos_acumulados = int(Decimal(str(total_liquido)).to_integral_value(rounding="ROUND_FLOOR")) if canamaniaco and not cortesia_ativa else 0
+    if canamaniaco:
+        saldo_atualizado = db.query(Usuario).filter(
+            Usuario.id == canamaniaco.id,
+            Usuario.role == "cliente",
+            Usuario.ativo.is_(True),
+            Usuario.pontos >= pontos_usados,
+        ).update(
+            {Usuario.pontos: Usuario.pontos - pontos_usados + pontos_acumulados},
+            synchronize_session=False,
+        )
+        if saldo_atualizado != 1:
+            db.rollback()
+            return RedirectResponse(url="/pdv?erro=pontos", status_code=302)
+
     venda = Venda(
         usuario_id          = usuario.get("id"),
         canamaniaco_id      = canamaniaco.id if canamaniaco else None,
         pontos_resgatados   = pontos_usados,
-        pontos_acumulados   = int(Decimal(str(total_liquido)).to_integral_value(rounding="ROUND_FLOOR")) if canamaniaco and not cortesia_ativa else 0,
+        pontos_acumulados   = pontos_acumulados,
         desconto_percentual = float(desconto_percentual),
-        total_bruto         = round(total_bruto, 2),
+        total_bruto         = float(total_bruto_decimal),
         total_liquido       = total_liquido,
         observacao          = observacao,
         forma_pagamento     = forma_pagamento,
@@ -536,8 +559,6 @@ def finalizar_venda(
         valor_pagamento_2   = valor_pagamento_2_db,
     )
     db.add(venda)
-    if canamaniaco:
-        canamaniaco.pontos = canamaniaco.pontos - pontos_usados + venda.pontos_acumulados
     db.flush()  # gera o venda.id sem commitar ainda
 
     for item in itens_validados:
@@ -552,8 +573,24 @@ def finalizar_venda(
         ))
         # Baixa o estoque do produto
         if item["saldo_filial"]:
-            item["produto"].estoque_atual -= item["quantidade"]
-            item["saldo_filial"].quantidade -= item["quantidade"]
+            quantidade = item["quantidade"]
+            baixou = db.query(EstoqueFilial).filter(
+                EstoqueFilial.id == item["saldo_filial"].id,
+                EstoqueFilial.quantidade >= quantidade,
+            ).update(
+                {EstoqueFilial.quantidade: EstoqueFilial.quantidade - quantidade},
+                synchronize_session=False,
+            )
+            if baixou != 1:
+                db.rollback()
+                return RedirectResponse(url=f"/pdv?erro=estoque&produto={item['produto_nome']}", status_code=302)
+            db.query(Produto).filter(Produto.id == item["produto"].id).update(
+                {Produto.estoque_atual: case(
+                    (Produto.estoque_atual >= quantidade, Produto.estoque_atual - quantidade),
+                    else_=0,
+                )},
+                synchronize_session=False,
+            )
             if item["estoque_tamanho"]:
                 item["estoque_tamanho"].estoque_atual -= item["quantidade"]
             if item["estoque_variacao"]:

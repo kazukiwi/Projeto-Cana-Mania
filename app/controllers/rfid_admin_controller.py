@@ -95,15 +95,45 @@ async def iniciar(request: Request, usuario=Depends(get_usuario_logado), db: Ses
             raise HTTPException(422, "Desconto invalido.") from None
         if not discount.is_finite() or not Decimal("0") <= discount <= Decimal("100"):
             raise HTTPException(422, "Desconto invalido.")
-        expected_cents = int((total * (Decimal("100") - discount) / Decimal("100")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP) * 100)
+        try:
+            points_to_redeem = int(data.get("pontos_resgatar") or 0)
+            canamaniaco_id = int(data.get("canamaniaco_id") or 0)
+        except (TypeError, ValueError):
+            raise HTTPException(422, "Cliente ou pontos invalidos.") from None
+        if points_to_redeem < 0:
+            raise HTTPException(422, "Pontos invalidos.")
+        if usuario.get("role") == "cliente":
+            if canamaniaco_id not in (0, int(usuario["id"])):
+                raise HTTPException(403, "Voce so pode usar os pontos da sua conta.")
+            canamaniaco_id = int(usuario["id"])
+        elif usuario.get("role") == "visitante" and (canamaniaco_id or points_to_redeem):
+            raise HTTPException(403, "Visitantes nao podem usar saldo de fidelidade.")
+        canamaniaco = db.query(Usuario).filter(
+            Usuario.id == canamaniaco_id,
+            Usuario.role == "cliente",
+            Usuario.ativo.is_(True),
+        ).first() if canamaniaco_id else None
+        if points_to_redeem and (not canamaniaco or points_to_redeem > canamaniaco.pontos):
+            raise HTTPException(409, "Saldo de pontos insuficiente.")
+        if points_to_redeem and data.get("cortesia") == "true":
+            raise HTTPException(422, "Pontos nao podem ser combinados com cortesia.")
+        total_bruto_centavos = total.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        desconto_centavos = (total_bruto_centavos * discount / Decimal("100")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        total_after_discount = total_bruto_centavos - desconto_centavos
+        discount_points = Decimal(points_to_redeem) / Decimal("100")
+        if points_to_redeem and discount_points >= total_after_discount:
+            raise HTTPException(422, "O resgate de pontos nao pode zerar o total.")
+        expected_cents = int((total_after_discount - discount_points) * 100)
         if not 0 <= expected_cents <= 99999999 or cents != expected_cents:
             raise HTTPException(409, "O total calculado pelo servidor difere do carrinho. Atualize e tente novamente.")
         cents = expected_cents
     try:
         venda_dados = None
         if tipo == "pagar":
-            keys = ("carrinho_json", "observacao", "funcionario_comprador_id", "desconto_manual_percentual", "cortesia", "forma_pagamento", "forma_pagamento_2", "valor_pagamento_1", "valor_pagamento_2", "filial")
+            keys = ("carrinho_json", "observacao", "funcionario_comprador_id", "desconto_manual_percentual", "cortesia", "canamaniaco_id", "pontos_resgatar", "forma_pagamento", "forma_pagamento_2", "valor_pagamento_1", "valor_pagamento_2", "filial")
             venda_dados = {key: str(data.get(key, "")) for key in keys}
+            if usuario.get("role") == "cliente":
+                venda_dados["canamaniaco_id"] = str(usuario["id"])
             if any(venda_dados[key] for key in ("forma_pagamento_2", "valor_pagamento_1", "valor_pagamento_2")):
                 raise HTTPException(422, "Pagamento dividido não disponível para RFID.")
         modo = data.get("confirmacao", "cartao")
