@@ -3,6 +3,7 @@
 <link rel="stylesheet" href="/static/css/responsive.css?v=7">
 </head>
 <body>{% include "partials/navbar.html" %}
+{% if usuario.role == "cliente" %}{% include "partials/boas_vindas_login.html" %}{% endif %}
 <main class="cliente-dashboard">
     {% if usuario.role == 'cliente' %}<section class="cliente-fidelidade" aria-label="Saldo de fidelidade"><div><p>FIDELIDADE CANAMANIA</p><strong>{{ pontos_fidelidade }} ponto(s)</strong></div><span>100 pontos = R$ 1,00 de desconto no PDV</span></section>{% endif %}
     <header class="cliente-hero"><div><p class="cliente-eyebrow">BEM-VINDO À CANAMANIA</p><h1>Olá{% if usuario.role == 'cliente' and usuario.nome %}, {{ usuario.nome.split(' ')[0] }}{% endif %}!</h1><p>Confira os favoritos e escolha o próximo sabor para o seu dia.</p><a class="cliente-botao" href="/cliente/pdv">Ir para o ponto de venda <span aria-hidden="true">&rarr;</span></a></div><div class="cliente-hero-logo"><img src="/static/img/logo.webp" alt="Cana Mania"></div></header>
