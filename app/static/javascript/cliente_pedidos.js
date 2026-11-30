@@ -8,6 +8,9 @@
     const statusPagamento = document.getElementById('status-pagamento');
     const qrImagem = document.getElementById('qr-pagamento');
     const qrLink = document.getElementById('qr-pagamento-link');
+    const pixCopiaCola = document.getElementById('pix-copia-cola');
+    const pixCopiaColaLabel = document.getElementById('pix-copia-cola-label');
+    const copiarPix = document.getElementById('copiar-pix');
     const comprovante = document.getElementById('comprovante-pedido');
     const total = document.getElementById('total');
     const itensResumo = document.getElementById('pedido-itens');
@@ -23,6 +26,11 @@
         }
     }
     const moeda = value => (value / 100).toLocaleString('pt-BR', {style: 'currency', currency: 'BRL'});
+    const saboresMix = input => {
+        const campo = [...document.querySelectorAll('[data-mix-sabores]')]
+            .find(item => item.dataset.mixSabores === input.dataset.produto);
+        return (campo?.value || '').split(/[,;\n]+/).map(sabor => sabor.trim()).filter(Boolean);
+    };
     const valor = () => quantidades.reduce((sum, input) => sum + Math.round(Number(input.dataset.preco) * 100) * Number(input.value || 0), 0);
     function atualizarResumo() {
         total.textContent = moeda(valor());
@@ -34,13 +42,17 @@
         }
         itensResumo.replaceChildren(...selecionados.map(input => {
             const qtd = Number(input.value); const linha = document.createElement('tr');
-            const nome = document.createElement('td'); nome.textContent = input.dataset.nome;
+            const sabores = saboresMix(input);
+            const nome = document.createElement('td');
+            nome.textContent = sabores.length ? input.dataset.nome + ' (' + sabores.join(', ') + ')' : input.dataset.nome;
             const quantidade = document.createElement('td'); quantidade.textContent = String(qtd);
             const subtotal = document.createElement('td'); subtotal.textContent = moeda(Math.round(Number(input.dataset.preco) * 100) * qtd);
             linha.append(nome, quantidade, subtotal); return linha;
         }));
     }
-    quantidades.forEach(input => input.addEventListener('input', atualizarResumo)); atualizarResumo();
+    quantidades.forEach(input => input.addEventListener('input', atualizarResumo));
+    document.querySelectorAll('[data-mix-sabores]').forEach(input => input.addEventListener('input', atualizarResumo));
+    atualizarResumo();
 
     function mostrarPagamentoEmAndamento(pagamento, pedido) {
         statusPagamento.hidden = false;
@@ -82,6 +94,37 @@
                 titulo.textContent = 'Voce foi chamado!'; status.textContent = 'Dirija-se ao balcao. A equipe vai confirmar o pagamento.';
                 statusPagamento.hidden = true; enviar.disabled = true; setTimeout(() => acompanhar(codigo), 4000); return;
             }
+            if (pedido.status === 'pago') {
+                titulo.textContent = 'Pagamento aprovado!';
+                status.textContent = 'Seu pedido foi pago e confirmado pela equipe.';
+                statusPagamento.hidden = true;
+                qrImagem.hidden = true;
+                qrLink.hidden = true;
+                if (pedido.venda_id) {
+                    comprovante.href = `/pdv/venda/${pedido.venda_id}`;
+                    comprovante.hidden = false;
+                }
+                sessionStorage.removeItem('pedido_cliente_pendente');
+                sessionStorage.removeItem('operacao_cliente_pendente');
+                return;
+            }
+            if (pedido.status === 'pagando' && pedido.qr_url) {
+                titulo.textContent = 'Pagamento via Pix';
+                status.textContent = 'Escaneie o QR Code ou use o Pix copia e cola no aplicativo do banco.';
+                statusPagamento.hidden = false;
+                statusPagamento.textContent = 'Aguardando recebimento no banco. Confirme apenas quando o caixa informar.';
+                qrImagem.hidden = false;
+                qrImagem.src = `/cliente/pedidos/${encodeURIComponent(pedido.codigo)}/qr`;
+                qrLink.hidden = false;
+                qrLink.textContent = 'Abrir QR Code Pix';
+                qrLink.href = `/cliente/pedidos/${encodeURIComponent(pedido.codigo)}/qr`;
+                pixCopiaCola.value = pedido.qr_url;
+                pixCopiaCola.hidden = false;
+                pixCopiaColaLabel.hidden = false;
+                copiarPix.hidden = false;
+                setTimeout(() => acompanhar(codigo), 3000);
+                return;
+            }
             if (pedido.pagamento) {
                 mostrarPagamentoEmAndamento(pedido.pagamento, pedido); return;
             }
@@ -95,14 +138,33 @@
 
     form.addEventListener('submit', async event => {
         event.preventDefault(); if (!form.reportValidity() || enviar.disabled) return;
-        const itens = quantidades.filter(input => Number(input.value) > 0).map(input => ({produto_id: Number(input.dataset.produto), quantidade: Number(input.value)}));
-        if (!itens.length) { alert('Selecione ao menos um produto.'); return; }
+        const selecionados = quantidades.filter(input => Number(input.value) > 0);
+        if (!selecionados.length) { alert('Selecione ao menos um produto.'); return; }
+        if (selecionados.some(input => saboresMix(input).length > 2)) {
+            alert('O Cana Mix permite escolher no maximo dois sabores.');
+            return;
+        }
+        const itens = selecionados.map(input => ({
+            produto_id: Number(input.dataset.produto),
+            quantidade: Number(input.value),
+            sabores: saboresMix(input),
+        }));
         enviar.disabled = true; acompanhamento.hidden = false; titulo.textContent = 'Enviando pedido'; status.textContent = 'Aguarde...';
         try {
             const response = await fetch('/cliente/pedidos', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({itens, filial: document.getElementById('filial').value})});
             const result = await lerResposta(response); if (!response.ok) throw new Error(result.detail || 'Nao foi possivel enviar o pedido.');
             sessionStorage.setItem('pedido_cliente_pendente', result.codigo); acompanhar(result.codigo);
         } catch (error) { titulo.textContent = 'Nao foi possivel enviar'; status.textContent = error.message; enviar.disabled = false; }
+    });
+    copiarPix.addEventListener('click', async () => {
+        try {
+            await navigator.clipboard.writeText(pixCopiaCola.value);
+            copiarPix.textContent = 'Codigo Pix copiado';
+        } catch (_) {
+            pixCopiaCola.focus(); pixCopiaCola.select();
+            document.execCommand('copy');
+            copiarPix.textContent = 'Codigo Pix copiado';
+        }
     });
     const anterior = sessionStorage.getItem('pedido_cliente_pendente'); if (anterior) acompanhar(anterior);
 })();
