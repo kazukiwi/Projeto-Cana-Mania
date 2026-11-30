@@ -258,6 +258,8 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException):
     if request.url.path.rstrip("/") == "/pdv/pix":
         return JSONResponse({"detail": exc.detail}, status_code=exc.status_code, headers={**(exc.headers or {}), "Cache-Control": "no-store"})
     if exc.status_code == 401:
+        if request.method == "GET" and caminho in {"/cliente", "/cliente/cardapio", "/cliente/pdv"}:
+            return RedirectResponse("/acesso/usuario", status_code=303)
         return templates.TemplateResponse(
             name="auth/nao_autenticado.html",
             request=request,

@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models.usuario import Usuario
 from app.auth import (
+    get_usuario_opcional,
     hash_senha,
     verificar_senha,
     criar_token,
@@ -142,7 +143,7 @@ def solicitar_redefinicao_senha(
     email_normalizado = email.strip().lower()
     usuario = (
         db.query(Usuario)
-        .filter(func.lower(Usuario.email) == email_normalizado)
+        .filter(func.trim(func.lower(Usuario.email)) == email_normalizado)
         .first()
     )
 
@@ -220,7 +221,7 @@ def redefinir_senha(
         )
 
     email = email.strip().lower()
-    usuario = db.query(Usuario).filter(func.lower(Usuario.email) == email).first()
+    usuario = db.query(Usuario).filter(func.trim(func.lower(Usuario.email)) == email).first()
     if not usuario or not usuario.ativo:
         return templates.TemplateResponse(
             request,
@@ -231,7 +232,8 @@ def redefinir_senha(
 
     usuario.senha_hash = hash_senha(senha)
     db.commit()
-    return RedirectResponse(url="/?senha_redefinida=1", status_code=303)
+    destino = "/acesso/usuario?senha_redefinida=1" if usuario.role == "cliente" else "/?senha_redefinida=1"
+    return RedirectResponse(url=destino, status_code=303)
 
 #Rota de cadastro
 @router.get("/login")
@@ -252,7 +254,7 @@ def login_usuario(
 ):
     #Verificar se o usuário existe
     email = email.strip().lower()
-    usuario = db.query(Usuario).filter(func.lower(Usuario.email) == email).first()
+    usuario = db.query(Usuario).filter(func.trim(func.lower(Usuario.email)) == email).first()
     if not usuario or not verificar_senha(senha, usuario.senha_hash):
         return templates.TemplateResponse(
             request,
@@ -283,7 +285,7 @@ def login_usuario(
     token = criar_token(token_data)
 
     #Redirecionar para a tela inicial com o token no cookie
-    response = RedirectResponse(url="/cliente/" if usuario.role == "cliente" else "/?login=ok", status_code=303)
+    response = RedirectResponse(url="/cliente/?login=ok" if usuario.role == "cliente" else "/?login=ok", status_code=303)
     response.set_cookie(
         key="access_token", 
         value=token, 
@@ -294,8 +296,10 @@ def login_usuario(
     return response
 
 @router.get("/logout")
-def logout_usuario():
-    response = RedirectResponse(url="/?logout=1", status_code=303)
+def logout_usuario(request: Request):
+    usuario = get_usuario_opcional(request) or {}
+    destino = "/acesso/" if usuario.get("role") in {"cliente", "visitante"} else "/?logout=1"
+    response = RedirectResponse(url=destino, status_code=303)
     # Os atributos devem coincidir com os usados na criação do cookie para
     # que todos os navegadores removam a sessão corretamente.
     response.delete_cookie(

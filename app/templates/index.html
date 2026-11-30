@@ -26,6 +26,7 @@
         </section>
         <section class="access-panel">
             <form class="login-card" action="/auth/login" method="post" data-sem-processando>
+                <a href="/acesso/">&larr; Voltar para as op&ccedil;&otilde;es de acesso</a>
                 <p class="eyebrow">Área da equipe</p>
                 <h2>Bem-vindo de volta</h2>
                 <p class="login-lead">Entre para cuidar das lojas Canamania.</p>{% if request.query_params.get("conta_desativada") %}<p class="login-feedback login-feedback--error" role="alert">Esta conta foi desativada. Fale com um administrador para recuperar o acesso.</p>{% endif %}<label>E-mail<input type="email"
