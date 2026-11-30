@@ -12,7 +12,7 @@
         <a href="/cliente/cardapio" class="btn-voltar-historico"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Voltar ao Cardápio</a>
     </div>
 
-    <form id="pedido" data-sem-processando>
+    <form id="pedido" data-sem-processando data-produto-inicial="{{ produto_inicial_id or '' }}">
         <div class="pdv-layout-split cliente-pdv-layout">
             <section class="pdv-box-cadastro cliente-pdv-panel" aria-labelledby="titulo-produtos">
                 <h2 id="titulo-produtos"><i class="fa-solid fa-mug-hot" aria-hidden="true"></i> Cardápio</h2>
@@ -65,5 +65,5 @@
     </section>
 </main>
 <footer class="main-footer"><p>&copy; 2026 Canamania. Gestão de consumos.</p></footer>
-<script src="/static/javascript/som-pagamento.js?v=1"></script><script src="/static/javascript/cliente_pedidos.js?v=mix-sabores-1" defer></script>
+<script src="/static/javascript/som-pagamento.js?v=1"></script><script src="/static/javascript/cliente_pedidos.js?v=auto-adicionar-2" defer></script>
 </body></html>

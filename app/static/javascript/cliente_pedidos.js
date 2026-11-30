@@ -31,6 +31,11 @@
             .find(item => item.dataset.mixSabores === input.dataset.produto);
         return (campo?.value || '').split(/[,;\n]+/).map(sabor => sabor.trim()).filter(Boolean);
     };
+    const produtoInicial = form.dataset.produtoInicial;
+    if (produtoInicial) {
+        const inputInicial = quantidades.find(input => input.dataset.produto === produtoInicial);
+        if (inputInicial) inputInicial.value = '1';
+    }
     const valor = () => quantidades.reduce((sum, input) => sum + Math.round(Number(input.dataset.preco) * 100) * Number(input.value || 0), 0);
     function atualizarResumo() {
         total.textContent = moeda(valor());
