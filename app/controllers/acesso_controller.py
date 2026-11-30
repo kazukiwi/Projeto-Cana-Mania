@@ -1,47 +1,21 @@
 """Entrada pelo celular e QR Code de acesso à rede local."""
-import base64
-import ipaddress
 import logging
-import os
-import socket
 import secrets
-from io import BytesIO
-from urllib.parse import urlsplit
 
-import qrcode
-from qrcode.image.svg import SvgPathImage
-from fastapi import APIRouter, Depends, Form, HTTPException, Request
+from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.auth import criar_token, get_usuario_logado, hash_senha
+from app.auth import criar_token, hash_senha
 from app.database import get_db
 from app.models.usuario import Usuario
 
 router = APIRouter(prefix="/acesso", tags=["Acesso pelo celular"])
 templates = Jinja2Templates(directory="app/templates")
 logger = logging.getLogger(__name__)
-
-
-def endereco_celular(request: Request) -> str:
-    configurado = os.getenv("ACESSO_PUBLICO_URL", "").strip().rstrip("/")
-    if configurado:
-        parts = urlsplit(configurado)
-        if parts.scheme not in {"http", "https"} or not parts.hostname or parts.path or parts.query or parts.fragment:
-            raise ValueError("Configure ACESSO_PUBLICO_URL como endereço base, por exemplo http://192.168.1.10:8000.")
-        return configurado + "/acesso/"
-    host = request.url.hostname or ""
-    if host.lower() in {"localhost", "127.0.0.1", "::1", "testserver"}:
-        try:
-            addresses = socket.gethostbyname_ex(socket.gethostname())[2]
-            host = next(address for address in addresses if ipaddress.ip_address(address).is_private and not ipaddress.ip_address(address).is_loopback)
-        except (OSError, StopIteration, ValueError):
-            raise ValueError("Não foi possível descobrir o IP da rede. Configure ACESSO_PUBLICO_URL.") from None
-    port = f":{request.url.port}" if request.url.port else ""
-    return f"{request.url.scheme}://{host}{port}/acesso/"
 
 
 @router.get("/")
@@ -117,15 +91,3 @@ def cadastrar(request: Request, nome: str = Form(...), email: str = Form(...), s
     return iniciar_sessao(usuario)
 
 
-@router.get("/qr")
-def qr_acesso(request: Request, usuario=Depends(get_usuario_logado)):
-    if usuario.get("role") not in {"admin", "funcionario"}:
-        raise HTTPException(403, "Acesso disponível para a equipe.")
-    try:
-        url = endereco_celular(request)
-    except ValueError as exc:
-        raise HTTPException(400, str(exc)) from None
-    arquivo = BytesIO()
-    qrcode.make(url, image_factory=SvgPathImage).save(arquivo)
-    imagem = "data:image/svg+xml;base64," + base64.b64encode(arquivo.getvalue()).decode("ascii")
-    return templates.TemplateResponse(request, "acesso/qr_tema.html", {"request": request, "usuario": usuario, "url": url, "imagem": imagem})

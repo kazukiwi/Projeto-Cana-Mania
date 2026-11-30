@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Pagamento por QR | Canamania{% endblock %}
+{% block styles %}<link rel="stylesheet" href="/static/css/confirmacao-qr.css?v=2">{% endblock %}
+{% block content %}
+<header class="qr-confirm-header"><a href="/" class="qr-confirm-brand"><span>Cana</span>mania<small>gest&atilde;o de consumos</small></a><a class="qr-confirm-top-link" href="/">Voltar ao sistema</a></header>
+<main class="qr-confirm-main"><section class="qr-confirm-card" id="confirmacao-card" data-state="loading" aria-labelledby="confirmacao-titulo"><div class="qr-confirm-icon" id="confirmacao-icone" aria-hidden="true"><i class="fa-solid fa-hourglass-half"></i></div><p class="qr-confirm-eyebrow">Pagamento por QR Code</p><h1 id="confirmacao-titulo">Confirmando pagamento</h1><p class="qr-confirm-message" id="mensagem" role="status" aria-live="polite">Estamos verificando a confirma&ccedil;&atilde;o.</p><a href="/" class="qr-confirm-button">Voltar ao sistema</a></section></main>
+{% endblock %}
+{% block scripts %}<script>
+const card = document.getElementById('confirmacao-card');
+const title = document.getElementById('confirmacao-titulo');
+const message = document.getElementById('mensagem');
+const icon = document.getElementById('confirmacao-icone');
+const states = {
+  aprovado: {state: 'success', title: 'Pagamento confirmado!', icon: 'fa-circle-check'},
+  brinde: {state: 'gift', title: 'Voc? ganhou um brinde!', icon: 'fa-gift'},
+  expirado: {state: 'error', title: 'QR Code expirado', icon: 'fa-clock'},
+  invalido: {state: 'error', title: 'N?o foi poss?vel confirmar', icon: 'fa-circle-exclamation'},
+  erro: {state: 'error', title: 'N?o foi poss?vel confirmar', icon: 'fa-circle-exclamation'}
+};
+fetch(location.pathname, {method: 'POST'}).then(async response => {
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.detail || 'N?o foi poss?vel concluir a confirma??o.');
+  const view = states[result.status] || states.erro;
+  card.dataset.state = view.state;
+  title.textContent = view.title;
+  message.textContent = result.mensagem;
+  icon.innerHTML = `<i class="fa-solid ${view.icon}"></i>`;
+}).catch(error => {
+  card.dataset.state = 'error';
+  title.textContent = 'N?o foi poss?vel confirmar';
+  message.textContent = error.message || 'Pe?a ajuda ao atendente.';
+  icon.innerHTML = '<i class="fa-solid fa-circle-exclamation"></i>';
+});
+</script>{% endblock %}
