@@ -1,5 +1,7 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dashboard | Canamania</title><link rel="stylesheet" href="/static/css/dashboard.css?v=maquinas-status-6"><link rel="stylesheet" href="/static/css/cliente-dashboard.css?v=1"><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"></head>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dashboard | Canamania</title><link rel="stylesheet" href="/static/css/dashboard.css?v=maquinas-status-6"><link rel="stylesheet" href="/static/css/cliente-dashboard.css?v=1"><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<link rel="stylesheet" href="/static/css/responsive.css?v=7">
+</head>
 <body>{% include "partials/navbar.html" %}
 <main class="cliente-dashboard">
     {% if usuario.role == 'cliente' %}<section class="cliente-fidelidade" aria-label="Saldo de fidelidade"><div><p>FIDELIDADE CANAMANIA</p><strong>{{ pontos_fidelidade }} ponto(s)</strong></div><span>100 pontos = R$ 1,00 de desconto no PDV</span></section>{% endif %}
