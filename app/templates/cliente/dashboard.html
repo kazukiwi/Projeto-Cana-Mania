@@ -11,4 +11,4 @@
         {% if mais_comprados %}<ol class="ranking-lista">{% for item in mais_comprados %}<li><span class="ranking-posicao">{{ loop.index }}º</span><div><strong>{{ item.produto_nome }}</strong><small>{{ item.quantidade }} {{ 'unidade comprada' if item.quantidade == 1 else 'unidades compradas' }}</small></div></li>{% endfor %}</ol>{% else %}<p class="ranking-vazio">{% if usuario.role == 'visitante' %}Suas compras desta sessão aparecerão aqui.{% else %}Quando você fizer seu primeiro pedido, seus favoritos aparecerão aqui.{% endif %}</p>{% endif %}</section>
     </div>
     <section class="cliente-atalhos"><div><strong>Já escolheu seu favorito?</strong><p>Faça seu pedido e acompanhe o pagamento pelo celular.</p></div><a href="/cliente/pdv">Fazer pedido</a><a class="cliente-atalho-secundario" href="/cliente/pdv#minhas-compras">Meus comprovantes</a></section>
-</main></body></html>
+</main><footer class="main-footer"><p>&copy; 2026 Canamania. Gest&atilde;o de consumos.</p></footer></body></html>

@@ -13,7 +13,7 @@ from app.database import get_db
 from app.models.categoria import Categoria
 from app.models.filial import FILIAIS
 from app.models.produtos import Produto, CATEGORIAS_PDV
-from app.models.venda import Venda
+from app.models.venda import Venda, ItemVenda
 from app.models.pedido_cliente import PedidoCliente
 
 router = APIRouter(prefix="/cliente", tags=["Canamaniaco"])
@@ -34,9 +34,26 @@ def produtos_do_cardapio(db: Session):
 
 
 @router.get("/")
-def inicio(request: Request, usuario=Depends(get_usuario_logado)):
+def inicio(request: Request, db: Session = Depends(get_db), usuario=Depends(get_usuario_logado)):
     exigir_canamaniaco(usuario)
-    return RedirectResponse("/cliente/cardapio", status_code=303)
+    ranking = (db.query(ItemVenda.produto_nome.label("produto_nome"),
+                        func.sum(ItemVenda.quantidade).label("quantidade"))
+              .join(Venda, Venda.id == ItemVenda.venda_id)
+              .group_by(ItemVenda.produto_nome)
+              .order_by(func.sum(ItemVenda.quantidade).desc(), ItemVenda.produto_nome)
+              .limit(3))
+    mais_vendidos = ranking.all()
+    mais_comprados = (db.query(ItemVenda.produto_nome.label("produto_nome"),
+                               func.sum(ItemVenda.quantidade).label("quantidade"))
+                      .join(Venda, Venda.id == ItemVenda.venda_id)
+                      .filter(Venda.usuario_id == usuario["id"])
+                      .group_by(ItemVenda.produto_nome)
+                      .order_by(func.sum(ItemVenda.quantidade).desc(), ItemVenda.produto_nome)
+                      .limit(3).all())
+    return templates.TemplateResponse(request, "cliente/dashboard.html", {
+        "request": request, "usuario": usuario,
+        "mais_vendidos": mais_vendidos, "mais_comprados": mais_comprados,
+    })
 
 
 @router.get("/cardapio")

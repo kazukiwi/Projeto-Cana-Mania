@@ -17,7 +17,7 @@ def test_visitante_pode_entrar_e_ver_so_proprio_comprovante(db_session, monkeypa
     entrada = cliente.get('/acesso/')
     assert entrada.status_code == 200
     assert 'Continuar como visitante' in entrada.text
-    assert 'Sou usuário' in entrada.text
+    assert 'Sou Canamaniaco' in entrada.text
     assert 'Administrador ou funcionário' in entrada.text
     assert '/static/img/logo.webp' in entrada.text
     resposta = cliente.post('/acesso/visitante', follow_redirects=False)
