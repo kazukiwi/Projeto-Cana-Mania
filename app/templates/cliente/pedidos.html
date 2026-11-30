@@ -2,10 +2,10 @@
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ponto de compra | Canamania</title>
 <link rel="stylesheet" href="/static/css/vendas.css?v=payment-card-4">
-<link rel="stylesheet" href="/static/css/cliente-pdv.css?v=1">
+<link rel="stylesheet" href="/static/css/cliente-pdv.css?v=2">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 
-<link rel="stylesheet" href="/static/css/responsive.css?v=7">
+<link rel="stylesheet" href="/static/css/responsive.css?v=8">
 </head><body>
 {% include "partials/navbar.html" %}
 <main class="vendas-container-main cliente-pdv-page">
@@ -19,6 +19,7 @@
             <section class="pdv-box-cadastro cliente-pdv-panel" aria-labelledby="titulo-produtos">
                 <h2 id="titulo-produtos"><i class="fa-solid fa-mug-hot" aria-hidden="true"></i> Cardápio</h2>
                 <p class="pdv-ajuda-carrinho">Escolha as quantidades dos produtos que deseja comprar.</p>
+                <a class="cliente-pdv-resumo-link" href="#titulo-resumo">Ir para o resumo da compra</a>
                 <div class="cliente-pdv-produtos">
                     {% for produto in produtos %}
                     <div class="cliente-pdv-produto{% if produto.nome == "Cana Mix" %} cliente-pdv-produto-mix{% endif %}">
@@ -32,7 +33,7 @@
 
             <section class="pdv-box-carrinho cliente-pdv-panel" aria-labelledby="titulo-resumo">
                 <div>
-                    <h2 id="titulo-resumo"><i class="fa-solid fa-receipt" aria-hidden="true"></i> Resumo da compra</h2>
+                    <h2 id="titulo-resumo" tabindex="-1"><i class="fa-solid fa-receipt" aria-hidden="true"></i> Resumo da compra</h2>
                     <p class="pdv-ajuda-carrinho">Confira os itens antes de enviar seu pedido.</p>
                     <div class="mini-tabela-wrapper cliente-pdv-tabela">
                         <table class="mini-tabela-pdv"><thead><tr><th>Produto</th><th>Qtd.</th><th>Subtotal</th></tr></thead><tbody id="pedido-itens"><tr><td colspan="3" class="cliente-pdv-vazio">Adicione produtos do cardápio.</td></tr></tbody></table>

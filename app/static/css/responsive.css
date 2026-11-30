@@ -231,3 +231,22 @@ pre, code, a, p, td, th, label, small { overflow-wrap: anywhere; }
   .flavor-chips b { padding: 8px 10px; font-size: .72rem; }
   .erro-acoes > *, .access-choice { width: 100%; }
 }
+
+@media (max-width: 900px) {
+  header .navbar .menu.menu-aberto {
+    max-height: min(65dvh, 440px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    align-items: start;
+  }
+  header .navbar .menu a, header .navbar .menu .theme-toggle {
+    min-height: 44px;
+    justify-content: flex-start;
+    text-align: start;
+    border-radius: 10px;
+  }
+  header .navbar .menu a.active {
+    background: color-mix(in srgb, var(--cana-green) 10%, var(--cana-surface));
+    box-shadow: inset 3px 0 var(--cana-green);
+  }
+}
