@@ -1,0 +1,17 @@
+body{background:#f4faf6;color:#173b2d}
+.qr-confirm-header{width:min(1120px,100%);margin:0 auto;padding:22px 28px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.qr-confirm-brand{color:#083d2c;font-size:1.5rem;font-weight:900;letter-spacing:-.06em;text-decoration:none}
+.qr-confirm-brand span{color:#ff1877}.qr-confirm-brand small{display:block;color:#496657;font-size:.58rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.qr-confirm-top-link{color:#0b6b44;font-weight:700;text-decoration:none}.qr-confirm-top-link:hover{text-decoration:underline}
+.qr-confirm-main{flex:1;display:grid;place-items:center;padding:36px 24px 56px}
+.qr-confirm-card{width:min(520px,100%);padding:42px 36px;text-align:center;background:#fff;border:1px solid #d9e9de;border-top:5px solid #ff1877;border-radius:24px;box-shadow:0 20px 55px rgba(8,61,44,.12)}
+.qr-confirm-icon{width:76px;height:76px;margin:0 auto 22px;display:grid;place-items:center;border-radius:50%;background:#fff0f6;color:#d90864;font-size:32px}
+.qr-confirm-eyebrow{margin:0 0 8px;color:#687d70;font-size:.75rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+.qr-confirm-card h1{margin:0;color:#123d2b;font-size:clamp(1.65rem,5vw,2.15rem);line-height:1.2}
+.qr-confirm-message{min-height:52px;margin:14px 0 28px;color:#536b5c;font-size:1rem;line-height:1.6}
+.qr-confirm-button{display:inline-flex;min-height:48px;align-items:center;justify-content:center;padding:0 24px;border-radius:12px;background:linear-gradient(135deg,#ff1877,#d90864);box-shadow:0 9px 19px rgba(255,24,119,.2);color:#fff;font-weight:800;text-decoration:none;transition:transform .2s,box-shadow .2s}
+.qr-confirm-button:hover{transform:translateY(-2px);box-shadow:0 13px 25px rgba(8,61,44,.2)}
+.qr-confirm-card[data-state=success]{border-top-color:#16834b}.qr-confirm-card[data-state=success] .qr-confirm-icon{background:#e9f8ef;color:#16834b}
+.qr-confirm-card[data-state=gift]{border-top-color:#b77813}.qr-confirm-card[data-state=gift] .qr-confirm-icon{background:#fff6df;color:#a56b08}
+.qr-confirm-card[data-state=error]{border-top-color:#d94b4b}.qr-confirm-card[data-state=error] .qr-confirm-icon{background:#fff0f0;color:#c63b3b}
+@media(max-width:560px){.qr-confirm-header{padding:18px 16px}.qr-confirm-main{padding:24px 16px 36px}.qr-confirm-card{padding:32px 22px;border-radius:20px}.qr-confirm-brand{font-size:1.3rem}.qr-confirm-top-link{font-size:.9rem}}
