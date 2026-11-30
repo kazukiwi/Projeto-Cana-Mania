@@ -55,18 +55,9 @@ def test_login_do_usuario_mantem_a_tela_em_caso_de_erro(db_session, monkeypatch)
     assert 'Entre na sua conta' in resposta.text
 
 
-def test_qr_usa_endereco_local_e_exige_equipe(db_session, monkeypatch):
-    from app.auth import criar_token
-    import app.controllers.acesso_controller as acesso
-    preparar_banco(db_session, monkeypatch)
-    monkeypatch.delenv('ACESSO_PUBLICO_URL', raising=False)
-    monkeypatch.setattr(acesso.socket, 'gethostbyname_ex', lambda nome: ('pc', [], ['192.168.100.39']))
-    cliente = TestClient(app)
-    cliente.cookies.set('access_token', criar_token({'sub': 'equipe@example.test', 'role': 'admin', 'id': 1}))
-    resposta = cliente.get('/acesso/qr')
-    assert resposta.status_code == 200
-    assert 'http://192.168.100.39/acesso/' in resposta.text
-    assert 'data:image/svg+xml;base64,' in resposta.text
+def test_tela_qr_de_acesso_foi_removida(cliente_sem_login):
+    resposta = cliente_sem_login.get('/acesso/qr')
+    assert resposta.status_code == 404
 
 
 def test_visitante_pode_iniciar_pedido_sem_desconto(db_session, monkeypatch):

@@ -17,6 +17,13 @@ from app.services.qr_pagamento import qr_pagamento
 router = APIRouter(tags=["Pedidos de clientes"])
 templates = Jinja2Templates(directory="app/templates")
 FALHAS_PAGAMENTO = {"negado_saldo_insuficiente", "expirado", "erro_comunicacao", "cancelado", "erro"}
+AVISOS_PAGAMENTO = {
+    "pedido_nao_chamado": "Chame o cliente antes de iniciar o pagamento.",
+    "cliente_inativo": "A conta deste cliente está inativa. Reative a conta para continuar.",
+    "pagamento_ja_iniciado": "Este pedido já tem um pagamento em andamento. Confira o status abaixo.",
+    "pix_config": "Pix não configurado. Configure PIX_CHAVE, PIX_NOME_RECEBEDOR e PIX_CIDADE no .env.",
+    "maquininha": "Não foi possível iniciar na maquininha. Verifique se este cliente já tem uma operação aguardando e tente novamente.",
+}
 
 @router.get("/admin/pedidos-clientes")
 def listar_pedidos(request: Request, db: Session = Depends(get_db), usuario=Depends(get_admin)):
@@ -25,8 +32,9 @@ def listar_pedidos(request: Request, db: Session = Depends(get_db), usuario=Depe
     for pedido in pedidos:
         pedido.itens = json.loads(pedido.itens_json)
         pedido.pagamento = db.query(OperacaoRFID).filter_by(operacao_id=pedido.operacao_rfid_id).first() if pedido.operacao_rfid_id else None
+    aviso = AVISOS_PAGAMENTO.get(request.query_params.get("aviso"))
     return templates.TemplateResponse(request, "pedidos_clientes.html",
-        {"request": request, "usuario": usuario, "pedidos": pedidos})
+        {"request": request, "usuario": usuario, "pedidos": pedidos, "aviso": aviso})
 
 @router.post("/admin/pedidos-clientes/{codigo}/chamar")
 def chamar_cliente(codigo: str, db: Session = Depends(get_db), usuario=Depends(get_admin)):
@@ -45,21 +53,23 @@ def pagar_pedido_cliente(codigo: str, request: Request, forma_pagamento: str = F
     pedido = db.query(PedidoCliente).filter_by(codigo=codigo.upper()).with_for_update().first()
     if not pedido:
         raise HTTPException(404, "Pedido nao encontrado.")
-    if pedido.status == "pagando" and pedido.operacao_rfid_id:
-        anterior = db.query(OperacaoRFID).filter_by(operacao_id=pedido.operacao_rfid_id).first()
+    if pedido.status == "pagando":
+        anterior = db.query(OperacaoRFID).filter_by(operacao_id=pedido.operacao_rfid_id).first() if pedido.operacao_rfid_id else None
         if anterior and anterior.status in FALHAS_PAGAMENTO:
             pedido.status = "chamado"
             pedido.operacao_rfid_id = None
             pedido.qr_url = None
             db.commit()
+        else:
+            return RedirectResponse("/admin/pedidos-clientes?aviso=pagamento_ja_iniciado", status_code=303)
     if pedido.status != "chamado":
-        raise HTTPException(409, "Chame o cliente antes de iniciar o pagamento.")
+        return RedirectResponse("/admin/pedidos-clientes?aviso=pedido_nao_chamado", status_code=303)
     if forma_pagamento not in {"debito", "credito", "pix"}:
         raise HTTPException(422, "Forma de pagamento invalida.")
     cliente = db.query(Usuario).filter(Usuario.id == pedido.usuario_id,
         Usuario.role.in_(["cliente", "visitante"]), Usuario.ativo.is_(True)).first()
     if not cliente:
-        raise HTTPException(409, "A conta do cliente nao esta mais ativa.")
+        return RedirectResponse("/admin/pedidos-clientes?aviso=cliente_inativo", status_code=303)
 
     cliente_ctx = {"id": cliente.id, "nome": cliente.nome, "email": cliente.email, "role": cliente.role}
     itens = json.loads(pedido.itens_json)
@@ -84,9 +94,10 @@ def pagar_pedido_cliente(codigo: str, request: Request, forma_pagamento: str = F
     except RFIDError as exc:
         db.rollback()
         raise HTTPException(503, str(exc)) from None
-    except ValueError as exc:
+    except ValueError:
         db.rollback()
-        raise HTTPException(409, str(exc)) from None
+        aviso = "pix_config" if forma_pagamento == "pix" else "maquininha"
+        return RedirectResponse(f"/admin/pedidos-clientes?aviso={aviso}", status_code=303)
     return RedirectResponse("/admin/pedidos-clientes", status_code=303)
 
 @router.get("/admin/pedidos-clientes/{codigo}/qr")
