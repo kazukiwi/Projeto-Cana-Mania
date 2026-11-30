@@ -8,6 +8,7 @@ from datetime import date, datetime
 
 from fastapi import FastAPI, Request, Depends, Form, WebSocket, WebSocketDisconnect
 from fastapi.exceptions import RequestValidationError
+from fastapi.openapi.docs import get_swagger_ui_html
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import RedirectResponse, JSONResponse
@@ -44,7 +45,7 @@ from app.controllers import (
 
 from app.services.rfid_service import fechar_rfid
 from app.services.arduino_bridge import bridge_serial
-from app.auth import get_usuario_opcional, get_usuario_logado
+from app.auth import get_usuario_opcional, get_usuario_logado, get_admin
 
 
 # Mantém instalações locais que ainda não passaram por todas as migrações
@@ -102,7 +103,23 @@ async def lifespan(app: FastAPI):
         fechar_rfid()
 
 
-app = FastAPI(title="Sistema Estoque", lifespan=lifespan)
+app = FastAPI(
+    title="Sistema Estoque",
+    lifespan=lifespan,
+    docs_url=None,
+    redoc_url=None,
+    openapi_url=None,
+)
+
+
+@app.get("/openapi.json", include_in_schema=False)
+def schema_privado(usuario=Depends(get_admin)):
+    return app.openapi()
+
+
+@app.get("/docs", include_in_schema=False)
+def documentacao_privada(usuario=Depends(get_admin)):
+    return get_swagger_ui_html(openapi_url="/openapi.json", title=f"{app.title} - API")
 
 
 @app.websocket("/ws/arduino")
@@ -161,6 +178,11 @@ async def limitar_acesso_cliente(request: Request, call_next):
             response.delete_cookie(key="access_token", path="/", httponly=True, samesite="lax")
             response.headers["Cache-Control"] = "no-store"
             return response
+    if request.url.path.rstrip("/") in {"/docs", "/openapi.json", "/redoc"}:
+        if not usuario:
+            return JSONResponse({"detail": "Autenticacao necessaria."}, status_code=401)
+        if usuario.get("role") != "admin":
+            return JSONResponse({"detail": "Documentacao restrita a administradores."}, status_code=403)
     if usuario and usuario.get("role") in {"cliente", "visitante"}:
         import re
         path = request.url.path
