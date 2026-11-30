@@ -176,6 +176,7 @@ def tela_pdv(
             },
             "vendas_hoje": vendas_hoje,
             "funcionarios": db.query(Usuario).filter(Usuario.role == "funcionario", Usuario.ativo == True).order_by(Usuario.nome).all(),
+            "canamaniacos": db.query(Usuario).filter(Usuario.role == "cliente", Usuario.ativo == True).order_by(Usuario.nome).all(),
         }
     )
 
@@ -187,6 +188,8 @@ def gerar_pix_carrinho(
     valor_pix: str = Form(""),
     funcionario_comprador_id: str = Form(""),
     desconto_manual_percentual: str = Form("0"),
+    canamaniaco_id: str = Form(""),
+    pontos_resgatar: str = Form("0"),
     db: Session = Depends(get_db),
     usuario=Depends(get_usuario_logado),
 ):
@@ -251,6 +254,18 @@ def gerar_pix_carrinho(
         raise HTTPException(status_code=400, detail="Desconto inválido.")
     desconto_percentual = min(Decimal("100"), (Decimal("15") if funcionario_comprador else Decimal("0")) + desconto_manual)
     total = (total * (Decimal("100") - desconto_percentual) / Decimal("100")).quantize(Decimal("0.01"))
+    try:
+        pontos = int(pontos_resgatar or "0")
+        canamaniaco = db.query(Usuario).filter(Usuario.id == int(canamaniaco_id or 0), Usuario.role == "cliente", Usuario.ativo.is_(True)).first() if canamaniaco_id and canamaniaco_id != "0" else None
+    except (ValueError, TypeError):
+        raise HTTPException(status_code=400, detail="Saldo de pontos inválido.") from None
+    if pontos < 0 or (pontos and (not canamaniaco or pontos > canamaniaco.pontos)):
+        raise HTTPException(status_code=400, detail="Saldo de pontos inválido.")
+    if pontos:
+        desconto_pontos = Decimal(pontos) / Decimal("100")
+        if desconto_pontos >= total:
+            raise HTTPException(status_code=400, detail="O resgate de pontos não pode zerar o Pix.")
+        total -= desconto_pontos
 
     if isinstance(valor_pix, str) and valor_pix.strip():
         try:
@@ -275,6 +290,8 @@ def finalizar_venda(
     funcionario_comprador_id: str = Form(""),
     desconto_manual_percentual: str = Form(""),
     cortesia: str = Form("false"),
+    canamaniaco_id: str = Form(""),
+    pontos_resgatar: str = Form("0"),
     forma_pagamento: str = Form(""),
     forma_pagamento_2: str = Form(""),
     valor_pagamento_1: str = Form(""),
@@ -340,6 +357,21 @@ def finalizar_venda(
     desconto_percentual = Decimal("100") if cortesia_ativa else min(
         Decimal("100"), (Decimal("15") if funcionario_comprador else Decimal("0")) + desconto_manual
     )
+
+    canamaniaco = None
+    pontos_usados = 0
+    try:
+        pontos_usados = int(pontos_resgatar or "0")
+        if pontos_usados < 0:
+            raise ValueError()
+        if canamaniaco_id.strip() and canamaniaco_id.strip() != "0":
+            canamaniaco = db.query(Usuario).filter(Usuario.id == int(canamaniaco_id), Usuario.role == "cliente", Usuario.ativo.is_(True)).with_for_update().first()
+            if not canamaniaco:
+                raise ValueError()
+        elif pontos_usados:
+            raise ValueError()
+    except (ValueError, TypeError):
+        return RedirectResponse(url="/pdv?erro=pontos", status_code=302)
 
     # ── Valida estoque e calcula totais ──────────────────────
     total_bruto = 0.0
@@ -447,7 +479,11 @@ def finalizar_venda(
 
     # ── Calcula desconto e total final
     desconto_valor = float((Decimal(str(total_bruto)) * desconto_percentual / Decimal("100")).quantize(Decimal("0.01")))
-    total_liquido  = round(total_bruto - desconto_valor, 2)
+    total_apos_percentual = round(total_bruto - desconto_valor, 2)
+    valor_pontos = Decimal(pontos_usados) / Decimal("100")
+    if pontos_usados > (canamaniaco.pontos if canamaniaco else 0) or (pontos_usados and valor_pontos >= Decimal(str(total_apos_percentual))):
+        return RedirectResponse(url="/pdv?erro=pontos", status_code=302)
+    total_liquido = round(total_apos_percentual - float(valor_pontos), 2)
     valor_pagamento_1_db = total_liquido
     valor_pagamento_2_db = None
     if forma_pagamento_2:
@@ -475,8 +511,10 @@ def finalizar_venda(
     marcadores_observacao = []
     if cortesia_ativa:
         marcadores_observacao.append("Cortesia")
-    elif desconto_manual is not None:
+    elif desconto_manual is not None and desconto_manual > 0:
         marcadores_observacao.append(f"Desconto manual: {desconto_percentual:g}%")
+    if pontos_usados:
+        marcadores_observacao.append(f"Pontos resgatados: {pontos_usados}")
     if funcionario_comprador:
         marcadores_observacao.append(f"Compra de funcion\u00e1rio: {funcionario_comprador.nome}")
     if observacao.strip():
@@ -485,6 +523,9 @@ def finalizar_venda(
 
     venda = Venda(
         usuario_id          = usuario.get("id"),
+        canamaniaco_id      = canamaniaco.id if canamaniaco else None,
+        pontos_resgatados   = pontos_usados,
+        pontos_acumulados   = int(Decimal(str(total_liquido)).to_integral_value(rounding="ROUND_FLOOR")) if canamaniaco and not cortesia_ativa else 0,
         desconto_percentual = float(desconto_percentual),
         total_bruto         = round(total_bruto, 2),
         total_liquido       = total_liquido,
@@ -495,6 +536,8 @@ def finalizar_venda(
         valor_pagamento_2   = valor_pagamento_2_db,
     )
     db.add(venda)
+    if canamaniaco:
+        canamaniaco.pontos = canamaniaco.pontos - pontos_usados + venda.pontos_acumulados
     db.flush()  # gera o venda.id sem commitar ainda
 
     for item in itens_validados:

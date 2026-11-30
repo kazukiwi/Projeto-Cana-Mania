@@ -86,6 +86,7 @@
                 <strong>ID DA VENDA:</strong> #{{ venda.id }}<br>
                 <strong>DATA/HORA:</strong> {{ venda.criado_em|data_hora_brasilia }}<br>
                 <strong>CLIENTE:</strong> {{ venda.cliente.nome if venda.cliente else "Consumidor Geral" }}<br>
+                {% if venda.canamaniaco %}<strong>CANAMANIACO:</strong> {{ venda.canamaniaco.nome }}<br>{% endif %}
                 <strong>OPERADOR:</strong> {{ venda.usuario.nome if venda.usuario else "Não informado" }}
                 {% if venda.forma_pagamento %}
                 <div class="cupom-pagamentos">
@@ -132,8 +133,10 @@
                 </div>
                 <div class="cupom-desconto" style="display:flex; justify-content:space-between; color: #b91c1c;">
                     <span>Desconto Aplicado ({{ venda.desconto_percentual }}%):</span>
-                    <span>- R$ {{ "%.2f"|format(venda.total_bruto - venda.total_liquido) }}</span>
+                    <span>- R$ {{ "%.2f"|format(venda.total_bruto - venda.total_liquido - venda.pontos_resgatados / 100) }}</span>
                 </div>
+                {% if venda.pontos_resgatados %}<div style="display:flex;justify-content:space-between;"><span>Pontos resgatados:</span><span>{{ venda.pontos_resgatados }} (- R$ {{ '%.2f'|format(venda.pontos_resgatados / 100)|replace('.', ',') }})</span></div>{% endif %}
+                {% if venda.pontos_acumulados %}<div style="display:flex;justify-content:space-between;"><span>Pontos acumulados:</span><span>{{ venda.pontos_acumulados }}</span></div>{% endif %}
                 <div class="cupom-total-liquido" style="display:flex; justify-content:space-between; font-size:18px; font-weight:bold; margin-top:10px; color:#111827;">
                     <span>TOTAL LÍQUIDO:</span>
                     <span>R$ {{ "%.2f"|format(venda.total_liquido) }}</span>

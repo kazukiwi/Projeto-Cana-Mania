@@ -12,5 +12,6 @@ class Usuario(Base):
 
     role = Column(String(100), nullable=False, default="funcionario")
     ativo = Column(Boolean, default=True)
+    pontos = Column(Integer, nullable=False, default=0, server_default="0")
     
     criado_em = Column(DateTime(timezone=True), server_default=func.now())

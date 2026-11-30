@@ -77,6 +77,26 @@ def garantir_colunas_pagamento_pedidos():
 
 garantir_colunas_pagamento_pedidos()
 
+def garantir_colunas_fidelidade():
+    """Adiciona os campos de pontos em bancos locais já existentes."""
+    with engine.begin() as conexao:
+        inspector = inspect(conexao)
+        tabelas = set(inspector.get_table_names())
+        if "usuarios" in tabelas:
+            colunas = {c["name"] for c in inspector.get_columns("usuarios")}
+            if "pontos" not in colunas:
+                conexao.exec_driver_sql("ALTER TABLE usuarios ADD COLUMN pontos INTEGER NOT NULL DEFAULT 0")
+        if "vendas" in tabelas:
+            colunas = {c["name"] for c in inspector.get_columns("vendas")}
+            if "canamaniaco_id" not in colunas:
+                conexao.exec_driver_sql("ALTER TABLE vendas ADD COLUMN canamaniaco_id INTEGER REFERENCES usuarios(id) ON DELETE SET NULL")
+            if "pontos_resgatados" not in colunas:
+                conexao.exec_driver_sql("ALTER TABLE vendas ADD COLUMN pontos_resgatados INTEGER NOT NULL DEFAULT 0")
+            if "pontos_acumulados" not in colunas:
+                conexao.exec_driver_sql("ALTER TABLE vendas ADD COLUMN pontos_acumulados INTEGER NOT NULL DEFAULT 0")
+
+garantir_colunas_fidelidade()
+
 
 async def rotina_fechamento_diario():
     """Mantém o fechamento automático ativo enquanto o servidor estiver em execução."""

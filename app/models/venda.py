@@ -32,6 +32,10 @@ class Venda(Base):
         nullable=True
     )
 
+    canamaniaco_id = Column(Integer, ForeignKey("usuarios.id", ondelete="SET NULL"), nullable=True)
+    pontos_resgatados = Column(Integer, nullable=False, default=0)
+    pontos_acumulados = Column(Integer, nullable=False, default=0)
+
     # Percentual de desconto aplicado — 0.0 ou 10.0
     # Guardamos o valor histórico para não depender do cadastro do cliente
     desconto_percentual = Column(Float, nullable=False, default=0.0)
@@ -52,7 +56,8 @@ class Venda(Base):
 
     # Relacionamentos
     cliente = relationship("Cliente", back_populates="vendas")
-    usuario = relationship("Usuario", backref="vendas")
+    usuario = relationship("Usuario", foreign_keys=[usuario_id], backref="vendas")
+    canamaniaco = relationship("Usuario", foreign_keys=[canamaniaco_id])
     itens   = relationship(
         "ItemVenda",
         back_populates="venda",

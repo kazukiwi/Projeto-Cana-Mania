@@ -24,9 +24,9 @@ PRODUCTS = (
     ("Rota da Cana", "Enredo", 30.0),
     ("Mango Coco", "Enredo", 30.0),
     ("Paix\u00e3o de Cacau", "Enredo", 30.0),
-    ("Bacanaoffe", "Enredo", 33.0),
+    ("Bacanoffe", "Enredo", 35.0),
     ("Cana Cacau", "Enredo", 30.0),
-    ("Canatch\u00e1 Leite", "Enredo", 30.0),
+    ("Canatch\u00e1 Latte", "Enredo", 33.0),
     ("Cocanas", "Enredo", 30.0),
     ("Canarinha", "Maniacos por drink", 35.0),
     ("Caipicolada", "Maniacos por drink", 35.0),
@@ -44,16 +44,31 @@ PRODUCTS = (
     ("Palitinho Manga", "Palitinho de Cana", 15.0),
     ("Palitinho Lim\u00e3o Taiti", "Palitinho de Cana", 15.0),
     ("Palitinho Abacaxi", "Palitinho de Cana", 15.0),
+    ("Cana Choco", "Cookies", 15.0),
+    ("Cana Red Velvet", "Cookies", 15.0),
+    ("Cana Match\u00e1", "Cookies", 15.0),
+    ("Cana 3 Gr\u00e3os", "Cookies", 15.0),
 )
+
+ALIASES = {
+    "Bacanaoffe": "Bacanoffe",
+    "Canatch\u00e1 Leite": "Canatch\u00e1 Latte",
+    "Cana Match": "Cana Match\u00e1",
+}
 
 NEW_PRODUCTS = tuple(
     name for name, category, price in PRODUCTS
-    if name not in {"Cana Cl\u00e1ssico", "Cana Princesa", "Encanto"}
+    if name not in {"Cana Cl\u00e1ssico", "Cana Princesa", "Encanto", "Cana Choco", "Cana Red Velvet", "Cana Match\u00e1", "Cana 3 Gr\u00e3os"}
 )
 
 
 def upgrade():
     connection = op.get_bind()
+    for antigo, novo in ALIASES.items():
+        connection.execute(
+            sa.text("UPDATE produtos SET nome = :novo WHERE lower(nome) = lower(:antigo) AND NOT EXISTS (SELECT 1 FROM produtos WHERE lower(nome) = lower(:novo))"),
+            {"antigo": antigo, "novo": novo},
+        )
     category_ids = {}
     for _, category, _ in PRODUCTS:
         if category in category_ids:
@@ -105,3 +120,4 @@ def downgrade():
     connection.execute(
         sa.text("UPDATE produtos SET preco = 28 WHERE lower(nome) = lower('Encanto')")
     )
+    connection.execute(sa.text("UPDATE produtos SET nome = 'Cana Match' WHERE lower(nome) = lower('Cana Matchá')"))
