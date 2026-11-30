@@ -54,6 +54,7 @@
         </div>
 
         {% if request.query_params.get("erro") == "desconto" %}<p class="pdv-desconto-erro" role="alert">Informe um desconto entre 0% e 100%, com no m&#225;ximo duas casas decimais.</p>{% endif %}
+        {% if request.query_params.get("erro") == "pontos" %}<p class="pdv-desconto-erro" role="alert">Saldo de pontos insuficiente ou resgate maior que o valor da venda.</p>{% endif %}
 
         <div class="pdv-layout-split" style="display: flex; gap: 20px; margin-top: 20px;">
             <div class="pdv-box-cadastro" style="flex: 1; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
@@ -62,12 +63,17 @@
                     <label for="select-cliente" style="display:block; font-weight:bold; margin-bottom:5px;">Cliente</label>
                     <select id="select-cliente" name="cliente_id" form="form-finalizar-real" style="width:100%; padding:10px; border:1px solid #ccc; border-radius:6px; background-color: white;">
                         <option value="0">Venda Balcão (Sem identificação)</option>
-                        {% for cliente in clientes %}
-                        <option value="{{ cliente.id }}" data-associado="{{ 'true' if cliente.is_associado else 'false' }}">
-                            {{ cliente.nome }} {% if cliente.is_associado %}(Associado -{{ desconto_associado }}%){% endif %}
+                        {% for cliente in canamaniacos %}
+                        <option value="{{ cliente.id }}" data-pontos="{{ cliente.pontos }}">
+                            {{ cliente.nome }} · {{ cliente.pontos }} ponto(s)
                         </option>
                         {% endfor %}
                     </select>
+                </div>
+                <div class="form-group" style="margin:-4px 0 16px;">
+                    <label for="pontos-resgatar" style="display:block;font-weight:bold;margin-bottom:5px;">Resgatar pontos (100 pontos = R$ 1,00)</label>
+                    <input id="pontos-resgatar" name="pontos_resgatar" type="number" min="0" step="1" value="0" form="form-finalizar-real" style="width:100%;padding:10px;border:1px solid #ccc;border-radius:6px;">
+                    <small id="saldo-pontos">Selecione um Canamaniaco para consultar o saldo.</small>
                 </div>
                 <div class="form-group" style="margin:-4px 0 16px;">
                     <label for="funcionario-comprador" style="display:block; font-weight:bold; margin-bottom:5px;">Funcion&#225;rio comprador</label>
@@ -170,6 +176,7 @@
                     <input type="hidden" name="carrinho_json" id="carrinho_json_input">
                     <input type="hidden" name="desconto_manual_percentual" id="desconto-manual-aplicado" value="">
                     <input type="hidden" name="cortesia" id="cortesia-aplicada" value="false">
+                    <input type="hidden" name="canamaniaco_id" id="canamaniaco-id-finalizar" value="">
 
                     <div class="form-group" style="margin-bottom:15px;">
                         <label for="forma_pagamento" style="display:block; font-weight:bold; margin-bottom:5px;">Forma de pagamento</label>
@@ -307,6 +314,7 @@
     <script id="variacoes-produtos" type="application/json">{ {% for produto in produtos %}"{{ produto.id }}":[{% for variacao in produto.estoques_variacoes %}{"tamanho_id":{{ variacao.tamanho_id }},"cor":{{ variacao.cor|tojson }},"estoque_atual":{{ variacao.estoque_atual }},"preco":{{ variacao.preco }}}{% if not loop.last %},{% endif %}{% endfor %}]{% if not loop.last %},{% endif %}{% endfor %} }</script>
     <script id="estoque-filiais" type="application/json">{ {% for produto in produtos %}"{{ produto.id }}":{ {% for filial in filiais %}{{ filial|tojson }}:{{ estoque_filiais.get((produto.id, filial), 0) }}{% if not loop.last %},{% endif %}{% endfor %} }{% if not loop.last %},{% endif %}{% endfor %} }</script>
     <script src="/static/javascript/som-pagamento.js?v=1"></script>
+    <script src="/static/javascript/pix.js?v=fidelidade-1"></script>
     <script src="/static/javascript/vendas.js?v=pagamento-som-1"></script>
     <script type="application/x-disabled">
         let carrinho = [];
@@ -453,14 +461,23 @@
             });
 
             const clienteSelecionado = selectCliente ? selectCliente.options[selectCliente.selectedIndex] : null;
-            const associado = clienteSelecionado && clienteSelecionado.getAttribute('data-associado') === 'true';
-            const descontoPercentual = associado ? {{ desconto_associado }} : 0;
-            const descontoValor = totalGeral * (descontoPercentual / 100);
-            const totalFinal = totalGeral - descontoValor;
+            const cortesia = document.getElementById('cortesia-aplicada')?.value === 'true';
+            const manual = Number(document.getElementById('desconto-manual-aplicado')?.value || 0);
+            const funcionario = Boolean(document.getElementById('funcionario-comprador')?.value);
+            const descontoPercentual = cortesia ? 100 : Math.min(100, (funcionario ? 15 : 0) + manual);
+            const pontos = cortesia ? 0 : Number(document.getElementById('pontos-resgatar')?.value || 0);
+            const descontoValor = Math.round(totalGeral * descontoPercentual) / 100 + pontos / 100;
+            const totalFinal = Math.max(0, totalGeral - descontoValor);
+            const saldoPontos = Number(clienteSelecionado?.dataset.pontos || 0);
+            document.getElementById('pontos-resgatar').max = saldoPontos;
+            document.getElementById('canamaniaco-id-finalizar').value = selectCliente.value || '';
+            document.getElementById('saldo-pontos').textContent = selectCliente.value ? `Saldo: ${saldoPontos} ponto(s).` : 'Selecione um Canamaniaco para consultar o saldo.';
 
             if (totalBrutoTxt) totalBrutoTxt.textContent = `R$ ${totalGeral.toFixed(2).replace('.', ',')}`;
             if (descontoTxt) descontoTxt.textContent = `- R$ ${descontoValor.toFixed(2).replace('.', ',')}`;
-            if (linhaDesconto) linhaDesconto.style.display = associado && totalGeral > 0 ? "flex" : "none";
+            if (linhaDesconto) linhaDesconto.style.display = descontoValor > 0 && totalGeral > 0 ? "flex" : "none";
+            document.getElementById('pdv-desconto-label').textContent = pontos ? `Desconto + ${pontos} ponto(s):` : (cortesia ? 'Cortesia (100%):' : (funcionario ? 'Desconto funcionário (15%):' : (manual ? `Desconto manual (${manual}%):` : 'Desconto:')));
+            document.getElementById('pdv-desconto').textContent = `- R$ ${descontoValor.toFixed(2).replace('.', ',')}`;
             if (totalTxt) totalTxt.textContent = `R$ ${totalFinal.toFixed(2).replace('.', ',')}`;
             if (hiddenInput) hiddenInput.value = JSON.stringify(carrinho);
             
@@ -480,6 +497,7 @@
         document.getElementById('select-cliente').addEventListener('change', function () {
             atualizarTabelaCarrinho();
         });
+        document.getElementById('pontos-resgatar').addEventListener('input', atualizarTabelaCarrinho);
     </script>
 </body>
 

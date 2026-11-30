@@ -339,6 +339,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     });
     document.getElementById('select-cliente')?.addEventListener('change', atualizarTabelaCarrinho);
+    document.getElementById('pontos-resgatar')?.addEventListener('input', atualizarTabelaCarrinho);
     document.getElementById('corpo-carrinho-pdv')?.addEventListener('click', evento => {
         const botao = evento.target.closest('[data-acao-carrinho]'); if (!botao) return;
         if (botao.dataset.acaoCarrinho === 'quantidade') window.alterarQuantidadeCarrinho(botao.dataset.chave, Number(botao.dataset.delta));
@@ -409,12 +410,26 @@ function atualizarTabelaCarrinho() {
     const compraFuncionario = Boolean(document.getElementById('funcionario-comprador')?.value);
     const percentual = cortesia ? 100 : Math.min(100, (compraFuncionario ? 15 : 0) + Number(manual || 0));
     const descontoValor = Math.round(total * percentual) / 100;
-    const totalFinal = Math.round((total - descontoValor) * 100) / 100;
+    const clienteSelect = document.getElementById('select-cliente');
+    const clienteOption = clienteSelect?.options[clienteSelect.selectedIndex];
+    const saldoPontos = Number(clienteOption?.dataset.pontos || 0);
+    const campoPontos = document.getElementById('pontos-resgatar');
+    const pontosSolicitadosBrutos = Math.max(0, Number(campoPontos?.value || 0));
+    const maxPontos = Math.max(0, Math.min(saldoPontos, Math.floor((total - descontoValor) * 100) - 1));
+    const pontosSolicitados = Math.min(maxPontos, pontosSolicitadosBrutos);
+    if (campoPontos) { campoPontos.max = maxPontos; if (pontosSolicitadosBrutos > maxPontos) campoPontos.value = String(maxPontos); }
+    const saldoLabel = document.getElementById('saldo-pontos');
+    if (saldoLabel) saldoLabel.textContent = clienteSelect?.value ? `Saldo: ${saldoPontos} ponto(s). Resgate: R$ ${(pontosSolicitados / 100).toFixed(2).replace('.', ',')}` : 'Selecione um Canamaniaco para consultar o saldo.';
+    const canamaniacoId = document.getElementById('canamaniaco-id-finalizar');
+    if (canamaniacoId) canamaniacoId.value = clienteSelect?.value || '';
+    const descontoTotalExibido = descontoValor + pontosSolicitados / 100;
+    const totalFinal = Math.max(0, Math.round((total - descontoTotalExibido) * 100) / 100);
     const linhaDesconto = document.getElementById('pdv-linha-desconto');
     const rotuloDesconto = document.getElementById('pdv-desconto-label');
     if (rotuloDesconto) rotuloDesconto.textContent = cortesia ? 'Cortesia (100%):' : (manual !== '' ? `Desconto manual (${manual}%)${compraFuncionario ? ' + funcionário (15%)' : ''}:` : (compraFuncionario ? 'Desconto funcionário (15%):' : 'Desconto:'));
     document.getElementById('pdv-total-bruto').textContent = `R$ ${total.toFixed(2).replace('.', ',')}`;
-    document.getElementById('pdv-desconto').textContent = `- R$ ${descontoValor.toFixed(2).replace('.', ',')}`;
+    document.getElementById('pdv-desconto').textContent = `- R$ ${descontoTotalExibido.toFixed(2).replace('.', ',')}`;
+    if (rotuloDesconto && pontosSolicitados) rotuloDesconto.textContent = `Desconto + ${pontosSolicitados} ponto(s):`;
     if (linhaDesconto) linhaDesconto.style.display = percentual > 0 && total > 0 ? 'flex' : 'none';
     document.getElementById('pdv-total-geral').textContent = `R$ ${totalFinal.toFixed(2).replace('.', ',')}`;
     document.getElementById('carrinho_json_input').value = JSON.stringify(carrinho);
@@ -512,7 +527,8 @@ function atualizarPagamentoDividido(editado, inicializar = false) {
     const manual = document.getElementById('desconto-manual-aplicado')?.value || '';
     const descontoAtivo = Boolean(document.getElementById('funcionario-comprador')?.value);
     const percentual = cortesia ? 100 : Math.min(100, (descontoAtivo ? 15 : 0) + Number(manual || 0));
-    const total = Math.round((bruto - Math.round(bruto * percentual) / 100) * 100);
+    const pontos = Number(document.getElementById('pontos-resgatar')?.value || 0);
+    const total = Math.round(Math.max(0, bruto - Math.round(bruto * percentual) / 100 - pontos / 100) * 100);
     const emCentavos = campo => Math.round(Number(campo.value) * 100);
     if (editado) {
         const origem = editado === 'valor_pagamento_2' ? valor2 : valor1;
