@@ -1,5 +1,7 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dashboard | Canamania</title><link rel="stylesheet" href="/static/css/dashboard.css?v=maquinas-status-6"><link rel="stylesheet" href="/static/css/cliente-dashboard.css?v=1"><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"></head>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dashboard | Canamania</title><link rel="stylesheet" href="/static/css/dashboard.css?v=maquinas-status-6"><link rel="stylesheet" href="/static/css/cliente-dashboard.css?v=1"><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<link rel="stylesheet" href="/static/css/responsive.css?v=7">
+</head>
 <body>{% include "partials/navbar.html" %}
 {% if usuario.role == "cliente" %}{% include "partials/boas_vindas_login.html" %}{% endif %}
 <main class="cliente-dashboard">
