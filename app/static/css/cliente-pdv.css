@@ -3,3 +3,26 @@ html[data-theme="dark"] .cliente-pdv-page .header-vendas h1,html[data-theme="dar
 @media(max-width:1024px){.cliente-pdv-layout{grid-template-columns:1fr}.cliente-pdv-tabela{max-height:240px}}@media(max-width:600px){.cliente-pdv-page{padding-top:26px!important}.cliente-pdv-panel{padding:18px!important}.cliente-pdv-produto{gap:8px}.cliente-pdv-produto input{width:64px}.cliente-pdv-totalizador{margin:0 -18px -18px;padding:12px 18px max(12px,env(safe-area-inset-bottom));border-radius:0 0 12px 12px;position:sticky;bottom:0;z-index:5;box-shadow:0 -10px 24px rgba(8,61,44,.12)}html[data-theme="dark"] .cliente-pdv-totalizador{box-shadow:0 -10px 24px rgba(0,0,0,.35)}}
 .cliente-pdv-acompanhamento #opcoes-pagamento button{min-height:44px;padding:10px 16px;border:0;border-radius:9px;background:#d72c78;color:#fff;font:inherit;font-weight:750;cursor:pointer}.cliente-pdv-acompanhamento #opcoes-pagamento button:hover{background:#b51e63}.cliente-pdv-acompanhamento #opcoes-pagamento button:disabled{opacity:.55;cursor:wait}.cliente-pdv-acompanhamento #status-pagamento{line-height:1.5}
 html[data-theme="dark"] .cliente-pdv-acompanhamento #opcoes-pagamento p,html[data-theme="dark"] .cliente-pdv-acompanhamento #status-pagamento{color:#e4ebe5}
+
+.cliente-pdv-resumo-link { display: none; }
+@media (max-width: 900px) {
+  .vendas-container-main.cliente-pdv-page { width: 100% !important; max-width: 760px; }
+  .cliente-pdv-page .header-vendas { gap: 10px; }
+  .cliente-pdv-resumo-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin: 0 0 14px;
+    color: var(--cana-green);
+    font-weight: 750;
+  }
+  .cliente-pdv-panel .cliente-pdv-tabela { min-height: 0; }
+  .cliente-pdv-panel .cliente-pdv-tabela .mini-tabela-pdv { min-width: 0; table-layout: auto; }
+  .cliente-pdv-panel .mini-tabela-pdv :is(th, td) { padding: 8px; }
+  .cliente-pdv-panel .mini-tabela-pdv td:first-child { overflow-wrap: anywhere; }
+  .cliente-pdv-panel .mini-tabela-pdv :is(th, td):last-child { white-space: nowrap; }
+  .cliente-pdv-produto input, .cliente-pdv-opcoes select { min-height: 44px; font-size: 1rem; }
+  .cliente-pdv-totalizador { position: static; margin: 0; border-radius: 10px; box-shadow: none; }
+  .cliente-pdv-acompanhamento .qr { max-width: min(220px, 100%); }
+  html[data-theme="dark"] .cliente-pdv-resumo-link { color: #baf57a; }
+}

@@ -17,3 +17,35 @@ body.canamania-login{display:block!important;min-height:100dvh!important;backgro
 .login-welcome__brand span{color:var(--lime)}
 .login-welcome p{margin:16px 0 0;font-size:clamp(.7rem,2vw,1.2rem);font-weight:800;letter-spacing:.2em;text-transform:uppercase}
 @media(prefers-reduced-motion:reduce){.login-orb-wave{display:none}}
+
+@media (max-width: 820px) {
+  .canamania-login .login-shell { grid-template-rows: auto 1fr; }
+  .canamania-login .brand-panel {
+    min-height: 0;
+    padding: max(18px, env(safe-area-inset-top)) 20px 18px !important;
+  }
+  .canamania-login .brand { font-size: 1.8rem; }
+  .canamania-login .acesso-marca img { width: 44px; height: 44px; border-radius: 12px; }
+  .canamania-login .brand-copy, .canamania-login .flavor-chips { display: none; }
+  .canamania-login .access-panel { place-items: start center; padding: 18px 16px 28px; }
+  .canamania-login .login-card {
+    width: min(100%, 480px);
+    margin: 0 !important;
+    padding: 22px 20px !important;
+    border-color: #dce8df;
+    border-radius: 20px;
+    background: #fff;
+  }
+  .canamania-login .login-card h2 { font-size: clamp(1.5rem, 6vw, 1.9rem); }
+  .canamania-login .login-lead { margin-bottom: 18px; line-height: 1.5; }
+  .canamania-login .login-card input { min-height: 46px; font-size: 1rem; }
+  .canamania-login .login-card > a:not(.access-choice) {
+    display: grid;
+    place-items: center;
+    min-height: 44px;
+    margin-top: 6px;
+  }
+  .canamania-login .login-card > a:first-child { justify-content: start; margin-top: 0; }
+  .canamania-login .access-options .access-choice { gap: 10px; }
+  .canamania-login .access-choice-icon { width: 40px; height: 40px; }
+}
