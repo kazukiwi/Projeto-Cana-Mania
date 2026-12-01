@@ -4,24 +4,29 @@
   const cards = [...document.querySelectorAll('[data-product-card]')];
   const secoes = [...document.querySelectorAll('[data-category-section]')];
   const resultado = document.getElementById('resultado-cardapio');
+  const controles = document.querySelector('[data-paginacao-produtos]');
   const vazio = document.getElementById('sem-resultados');
   if (!input || !botoes.length || !cards.length) return;
 
   let categoriaAtiva = 'all';
   const normalizar = texto => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').trim();
 
-  const filtrar = () => {
-    const termo = normalizar(input.value);
-    let visiveis = 0;
-    cards.forEach(card => {
-      const pertence = categoriaAtiva === 'all' || card.dataset.category === categoriaAtiva;
-      const corresponde = !termo || normalizar(card.dataset.search || '').includes(termo);
-      card.hidden = !(pertence && corresponde);
-      if (!card.hidden) visiveis += 1;
-    });
+  const paginar = criarPaginacaoProdutos(controles, pagina => {
+    const visiveis = new Set(pagina);
+    cards.forEach(card => { card.hidden = !visiveis.has(card); });
     secoes.forEach(secao => {
       secao.hidden = !secao.querySelector('[data-product-card]:not([hidden])');
     });
+  });
+
+  const filtrar = () => {
+    const termo = normalizar(input.value);
+    const filtrados = cards.filter(card => {
+      const pertence = categoriaAtiva === 'all' || card.dataset.category === categoriaAtiva;
+      return pertence && normalizar(card.dataset.search).includes(termo);
+    });
+    paginar(filtrados, true);
+    const visiveis = filtrados.length;
     vazio.hidden = visiveis > 0;
     resultado.textContent = visiveis === 1 ? '1 produto encontrado' : `${visiveis} produtos encontrados`;
   };

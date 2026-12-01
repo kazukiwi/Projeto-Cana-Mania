@@ -342,7 +342,11 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
     });
-    document.getElementById('select-cliente')?.addEventListener('change', atualizarTabelaCarrinho);
+    document.getElementById('select-cliente')?.addEventListener('change', () => {
+        const campoPontos = document.getElementById('pontos-resgatar');
+        if (campoPontos) campoPontos.value = '0';
+        atualizarTabelaCarrinho();
+    });
     document.getElementById('pontos-resgatar')?.addEventListener('input', atualizarTabelaCarrinho);
     document.getElementById('corpo-carrinho-pdv')?.addEventListener('click', evento => {
         const botao = evento.target.closest('[data-acao-carrinho]'); if (!botao) return;
@@ -423,9 +427,18 @@ function atualizarTabelaCarrinho() {
     const pontosSolicitadosBrutos = Math.max(0, Number(campoPontos?.value || 0));
     const maxPontos = Math.max(0, Math.min(saldoPontos, totalCentavos - descontoCentavos - 1));
     const pontosSolicitados = Math.min(maxPontos, pontosSolicitadosBrutos);
-    if (campoPontos) { campoPontos.max = maxPontos; if (pontosSolicitadosBrutos > maxPontos) campoPontos.value = String(maxPontos); }
+    if (campoPontos) {
+        campoPontos.max = maxPontos;
+        campoPontos.disabled = maxPontos === 0;
+        if (pontosSolicitadosBrutos > maxPontos) campoPontos.value = String(maxPontos);
+    }
     const saldoLabel = document.getElementById('saldo-pontos');
-    if (saldoLabel) saldoLabel.textContent = clienteSelect?.value ? `Saldo: ${saldoPontos} ponto(s). Resgate: R$ ${(pontosSolicitados / 100).toFixed(2).replace('.', ',')}` : 'Selecione um Canamaniaco para consultar o saldo.';
+    if (saldoLabel) {
+        const mensagem = clienteSelect?.value
+            ? `Saldo de ${saldoPontos} ponto(s). Até ${maxPontos} ponto(s) para resgatar nesta venda.`
+            : 'Selecione um Canamaníaco para consultar o saldo.';
+        if (saldoLabel.textContent !== mensagem) saldoLabel.textContent = mensagem;
+    }
     const canamaniacoId = document.getElementById('canamaniaco-id-finalizar');
     if (canamaniacoId) canamaniacoId.value = clienteSelect?.value || '';
     const descontoTotalCentavos = descontoCentavos + pontosSolicitados;

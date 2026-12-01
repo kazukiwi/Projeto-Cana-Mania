@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Cardápio | Canamania{% endblock %}
-{% block styles %}<link rel="stylesheet" href="/static/css/cliente-area.css?v=3"><link rel="stylesheet" href="/static/css/cardapio.css?v=1">{% endblock %}
+{% block styles %}<link rel="stylesheet" href="/static/css/cliente-area.css?v=3"><link rel="stylesheet" href="/static/css/cardapio.css?v=1"><link rel="stylesheet" href="/static/css/listagem.css?v=2">{% endblock %}
 {% block content %}
 <main class="canamaniaco-page">
     <header class="canamaniaco-heading">
@@ -37,9 +37,10 @@
         </div>
     </section>
     {% endfor %}
+    {% include "partials/paginacao_produtos.html" %}
     {% else %}
     <p class="canamaniaco-empty">Ainda não há produtos ativos no cardápio. Volte mais tarde para conferir as novidades.</p>
     {% endif %}
 </main>
 {% endblock %}
-{% block scripts %}<script src="/static/javascript/cardapio.js?v=1" defer></script>{% endblock %}
+{% block scripts %}<script src="/static/javascript/paginacao_produtos.js?v=1" defer></script><script src="/static/javascript/cardapio.js?v=2" defer></script>{% endblock %}
