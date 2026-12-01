@@ -11,6 +11,7 @@
 import json
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from datetime import date, datetime, time, timedelta, timezone
+from typing import Annotated
 from fastapi import APIRouter, Depends, Request, Form, HTTPException
 from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
@@ -292,7 +293,7 @@ def finalizar_venda(
     funcionario_comprador_id: str = Form(""),
     desconto_manual_percentual: str = Form(""),
     cortesia: str = Form("false"),
-    pix_confirmado: str = Form("false"),
+    pix_confirmado: Annotated[str, Form()] = "false",
     canamaniaco_id: str = Form(""),
     pontos_resgatar: str = Form("0"),
     forma_pagamento: str = Form(""),
