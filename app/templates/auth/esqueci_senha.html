@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="/static/css/responsive.css?v=8">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
     <link rel="stylesheet" href="/static/css/theme-accents.css?v=global-theme-4">
+<link rel="stylesheet" href="/static/css/acesso-links.css?v=1">
 </head>
 <body class="canamania-login">
     <main class="login-shell">
@@ -30,7 +31,7 @@
                 <h2 id="titulo-recuperacao">Verifique seu e-mail</h2>
                 <p class="login-lead">Se houver uma conta ativa com esse endereço, enviaremos um link para redefinir sua senha. O link é válido por 30 minutos.</p>
                 <p class="login-feedback login-feedback--success"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Solicitação recebida com segurança.</p>
-                <a class="recovery-back" href="{{ '/acesso/usuario' if request.query_params.get('origem') == 'cliente' else '/auth/login' }}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Voltar para o login</a>
+                <a class="access-link access-link--back" href="{{ '/acesso/usuario' if request.query_params.get('origem') == 'cliente' else '/auth/login' }}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Voltar para o login</a>
                 {% else %}
                 <p class="eyebrow">Área da equipe</p>
                 <h2 id="titulo-recuperacao">Esqueceu a senha?</h2>
@@ -40,7 +41,7 @@
                     <label>E-mail cadastrado<input type="email" name="email" id="email" value="{{ email or '' }}" placeholder="voce@canamania.com" autocomplete="email" required autofocus></label>
                     <button type="submit">Enviar link de recuperação <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
                 </form>
-                <a class="recovery-back" href="{{ '/acesso/usuario' if request.query_params.get('origem') == 'cliente' else '/auth/login' }}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Voltar para o login</a>
+                <a class="access-link access-link--back" href="{{ '/acesso/usuario' if request.query_params.get('origem') == 'cliente' else '/auth/login' }}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Voltar para o login</a>
                 {% endif %}
             </section>
         </section>

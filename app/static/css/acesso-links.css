@@ -1,0 +1,50 @@
+body :is(.access-panel .login-card, .recovery-card) > a.access-link {
+    --access-link-ink: #083d2c;
+    --access-link-bg: #f2f9f1;
+    --access-link-border: #c8ddce;
+    --access-link-hover: #e4f7d7;
+    --access-link-hover-border: #86b495;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    box-sizing: border-box;
+    min-height: 44px;
+    margin-top: 8px;
+    padding: 9px 12px;
+    border: 1px solid var(--access-link-border);
+    border-radius: 12px;
+    background: var(--access-link-bg);
+    color: var(--access-link-ink);
+    font-size: .86rem;
+    font-weight: 750;
+    line-height: 1.4;
+    text-align: center;
+    text-decoration: none;
+}
+
+body :is(.access-panel .login-card, .recovery-card) > a.access-link:first-of-type { margin-top: 16px; }
+body .access-panel .login-card > a.access-link:first-child { margin-top: 0; justify-content: center; }
+body :is(.access-panel .login-card, .recovery-card) > a.access-link--back { background: transparent; }
+body .access-panel .login-card > a.access-link--signup {
+    --access-link-ink: #a81053;
+    --access-link-bg: #fff0f7;
+    --access-link-border: #f2bbd3;
+    --access-link-hover: #ffe1ef;
+    --access-link-hover-border: #d676a4;
+}
+body :is(.access-panel .login-card, .recovery-card) > a.access-link:hover {
+    background: var(--access-link-hover);
+    border-color: var(--access-link-hover-border);
+}
+body :is(.access-panel .login-card, .recovery-card) > a.access-link:focus-visible {
+    outline: 3px solid #d92172;
+    outline-offset: 3px;
+}
+html[data-theme="dark"] body :is(.access-panel .login-card, .recovery-card) > a.access-link {
+    --access-link-ink: #d7fbb3;
+    --access-link-bg: #202f25;
+    --access-link-border: #486851;
+    --access-link-hover: #2b4334;
+    --access-link-hover-border: #88ae78;
+}
