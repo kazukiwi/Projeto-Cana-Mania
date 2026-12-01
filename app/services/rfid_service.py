@@ -12,6 +12,7 @@ from datetime import datetime, timezone
 from sqlalchemy import update
 
 from app.database import Session as SessionLocal
+from app.models.pedido_cliente import PedidoCliente
 from app.models.rfid import CartaoRFID, OperacaoRFID
 
 
@@ -419,6 +420,10 @@ class RFIDSerialService:
                             op.cartao_id, op.saldo_antes, op.saldo_depois = card.id, before, before - cents
                             op.venda_id = sale_id
                             op.status = "aprovado"
+                            db.execute(update(PedidoCliente).where(
+                                PedidoCliente.operacao_rfid_id == op.operacao_id,
+                                PedidoCliente.status == "pagando",
+                            ).values(status="pago", qr_url=None))
                             command = f"BRINDE|{op.saldo_depois}" if dados.get("cortesia") == "true" else f"APROVADO|{op.saldo_depois}"
                         op.concluido_em = _utcnow()
                         opctx["status"] = op.status

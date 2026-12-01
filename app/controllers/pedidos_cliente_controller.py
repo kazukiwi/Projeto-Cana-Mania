@@ -31,8 +31,14 @@ def listar_pedidos(request: Request, page_abertos: int = 1, page_pagos: int = 1,
     por_pagina = 20
     page_abertos = max(1, page_abertos)
     page_pagos = max(1, page_pagos)
-    consulta_abertos = db.query(PedidoCliente).filter(PedidoCliente.status != "pago")
-    consulta_pagos = db.query(PedidoCliente).filter(PedidoCliente.status == "pago")
+    cartao_aprovado = db.query(OperacaoRFID.operacao_id).filter(
+        OperacaoRFID.operacao_id == PedidoCliente.operacao_rfid_id,
+        OperacaoRFID.status == "aprovado",
+        OperacaoRFID.venda_id.is_not(None),
+    ).exists()
+    pedido_pago = (PedidoCliente.status == "pago") | cartao_aprovado
+    consulta_abertos = db.query(PedidoCliente).filter(~pedido_pago)
+    consulta_pagos = db.query(PedidoCliente).filter(pedido_pago)
     total_abertos = consulta_abertos.count()
     total_pagos = consulta_pagos.count()
     pedidos = consulta_abertos.order_by(
@@ -44,6 +50,11 @@ def listar_pedidos(request: Request, page_abertos: int = 1, page_pagos: int = 1,
     for pedido in pedidos:
         pedido.itens = json.loads(pedido.itens_json)
         pedido.pagamento = db.query(OperacaoRFID).filter_by(operacao_id=pedido.operacao_rfid_id).first() if pedido.operacao_rfid_id else None
+        pagamento = pedido.pagamento
+        pedido.status_exibicao = (
+            "pago" if pagamento and pagamento.status == "aprovado" and pagamento.venda_id is not None
+            else pedido.status
+        )
     aviso = AVISOS_PAGAMENTO.get(request.query_params.get("aviso"))
     return templates.TemplateResponse(request, "pedidos_clientes.html",
         {"request": request, "usuario": usuario, "pedidos": pedidos, "aviso": aviso,
