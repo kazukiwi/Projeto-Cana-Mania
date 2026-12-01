@@ -29,8 +29,6 @@ AVISOS_PAGAMENTO = {
 def listar_pedidos(request: Request, page_abertos: int = 1, page_pagos: int = 1,
                    db: Session = Depends(get_db), usuario=Depends(get_admin)):
     por_pagina = 20
-    page_abertos = max(1, page_abertos)
-    page_pagos = max(1, page_pagos)
     cartao_aprovado = db.query(OperacaoRFID.operacao_id).filter(
         OperacaoRFID.operacao_id == PedidoCliente.operacao_rfid_id,
         OperacaoRFID.status == "aprovado",
@@ -41,10 +39,14 @@ def listar_pedidos(request: Request, page_abertos: int = 1, page_pagos: int = 1,
     consulta_pagos = db.query(PedidoCliente).filter(pedido_pago)
     total_abertos = consulta_abertos.count()
     total_pagos = consulta_pagos.count()
+    total_paginas_abertos = max(1, (total_abertos + por_pagina - 1) // por_pagina)
+    total_paginas_pagos = max(1, (total_pagos + por_pagina - 1) // por_pagina)
+    page_abertos = min(max(1, page_abertos), total_paginas_abertos)
+    page_pagos = min(max(1, page_pagos), total_paginas_pagos)
     pedidos = consulta_abertos.order_by(
-        (PedidoCliente.status == "aguardando").desc(), PedidoCliente.criado_em.desc()
+        (PedidoCliente.status == "aguardando").desc(), PedidoCliente.criado_em.desc(), PedidoCliente.id.desc()
     ).offset((page_abertos - 1) * por_pagina).limit(por_pagina).all()
-    pedidos += consulta_pagos.order_by(PedidoCliente.criado_em.desc()).offset(
+    pedidos += consulta_pagos.order_by(PedidoCliente.criado_em.desc(), PedidoCliente.id.desc()).offset(
         (page_pagos - 1) * por_pagina
     ).limit(por_pagina).all()
     for pedido in pedidos:
@@ -60,8 +62,8 @@ def listar_pedidos(request: Request, page_abertos: int = 1, page_pagos: int = 1,
         {"request": request, "usuario": usuario, "pedidos": pedidos, "aviso": aviso,
          "page_abertos": page_abertos, "page_pagos": page_pagos, "por_pagina": por_pagina,
          "total_abertos": total_abertos, "total_pagos": total_pagos,
-         "total_paginas_abertos": max(1, (total_abertos + por_pagina - 1) // por_pagina),
-         "total_paginas_pagos": max(1, (total_pagos + por_pagina - 1) // por_pagina)})
+         "total_paginas_abertos": total_paginas_abertos,
+         "total_paginas_pagos": total_paginas_pagos})
 
 @router.post("/admin/pedidos-clientes/{codigo}/chamar")
 def chamar_cliente(codigo: str, db: Session = Depends(get_db), usuario=Depends(get_admin)):
