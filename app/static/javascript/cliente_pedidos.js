@@ -65,12 +65,26 @@
     document.querySelectorAll('[data-mix-sabores]').forEach(input => input.addEventListener('input', atualizarResumo));
     atualizarResumo();
 
+    function ocultarPix() {
+        qrImagem.hidden = true;
+        qrImagem.removeAttribute('src');
+        qrLink.hidden = true;
+        qrLink.removeAttribute('href');
+        pixCopiaCola.hidden = true;
+        pixCopiaCola.value = '';
+        pixCopiaColaLabel.hidden = true;
+        copiarPix.hidden = true;
+        copiarPix.textContent = 'Copiar codigo Pix';
+    }
+
     function mostrarPagamentoEmAndamento(pagamento, pedido) {
+        ocultarPix();
         statusPagamento.hidden = false;
         qrImagem.hidden = !pedido.qr_url || pagamento.status !== 'aguardando_qr';
         qrLink.hidden = !pedido.qr_url;
         if (pedido.qr_url) { qrImagem.src = `/cliente/pedidos/${encodeURIComponent(pedido.codigo)}/qr`; qrLink.href = pedido.qr_url; }
         if (pagamento.status === 'aprovado' && pagamento.venda_id) {
+            ocultarPix();
             titulo.textContent = 'Pagamento aprovado!';
             statusPagamento.textContent = 'Seu pagamento foi confirmado.';
             comprovante.href = `/pdv/venda/${pagamento.venda_id}`; comprovante.hidden = false;
@@ -96,6 +110,7 @@
             const response = await fetch(`/cliente/pedidos/${encodeURIComponent(codigo)}`, {cache: 'no-store'});
             const pedido = await lerResposta(response);
             if (!response.ok) throw new Error(pedido.detail || 'Nao foi possivel consultar o pedido.');
+            if (pedido.status !== 'pagando' || !pedido.qr_url) ocultarPix();
             if (pedido.status === 'aguardando') {
                 titulo.textContent = 'Aguarde ser chamado'; status.textContent = `Seu pedido ${codigo} foi enviado. Aguarde a equipe chamar seu codigo.`;
                 enviar.disabled = true;
@@ -109,8 +124,6 @@
                 titulo.textContent = 'Pagamento aprovado!';
                 status.textContent = 'Seu pedido foi pago e confirmado pela equipe.';
                 statusPagamento.hidden = true;
-                qrImagem.hidden = true;
-                qrLink.hidden = true;
                 if (pedido.venda_id) {
                     comprovante.href = `/pdv/venda/${pedido.venda_id}`;
                     comprovante.hidden = false;
