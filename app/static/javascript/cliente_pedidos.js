@@ -31,6 +31,17 @@
             .find(item => item.dataset.mixSabores === input.dataset.produto);
         return (campo?.value || '').split(/[,;\n]+/).map(sabor => sabor.trim()).filter(Boolean);
     };
+    const produtoInicial = form.dataset.produtoInicial;
+    const indiceInicial = quantidades.findIndex(input => input.dataset.produto === produtoInicial);
+    if (indiceInicial >= 0) quantidades[indiceInicial].value = '1';
+
+    const produtos = [...document.querySelectorAll('[data-produto-paginado]')];
+    const controles = document.querySelector('[data-paginacao-produtos]');
+    const paginar = criarPaginacaoProdutos(controles, pagina => {
+        const visiveis = new Set(pagina);
+        produtos.forEach(produto => { produto.hidden = !visiveis.has(produto); });
+    }, Math.max(0, indiceInicial));
+    paginar(produtos);
     const valor = () => quantidades.reduce((sum, input) => sum + Math.round(Number(input.dataset.preco) * 100) * Number(input.value || 0), 0);
     function atualizarResumo() {
         total.textContent = moeda(valor());

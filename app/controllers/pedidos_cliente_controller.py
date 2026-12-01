@@ -26,15 +26,31 @@ AVISOS_PAGAMENTO = {
 }
 
 @router.get("/admin/pedidos-clientes")
-def listar_pedidos(request: Request, db: Session = Depends(get_db), usuario=Depends(get_admin)):
-    pedidos = db.query(PedidoCliente).order_by(
-        (PedidoCliente.status == "aguardando").desc(), PedidoCliente.criado_em.desc()).limit(200).all()
+def listar_pedidos(request: Request, page_abertos: int = 1, page_pagos: int = 1,
+                   db: Session = Depends(get_db), usuario=Depends(get_admin)):
+    por_pagina = 20
+    page_abertos = max(1, page_abertos)
+    page_pagos = max(1, page_pagos)
+    consulta_abertos = db.query(PedidoCliente).filter(PedidoCliente.status != "pago")
+    consulta_pagos = db.query(PedidoCliente).filter(PedidoCliente.status == "pago")
+    total_abertos = consulta_abertos.count()
+    total_pagos = consulta_pagos.count()
+    pedidos = consulta_abertos.order_by(
+        (PedidoCliente.status == "aguardando").desc(), PedidoCliente.criado_em.desc()
+    ).offset((page_abertos - 1) * por_pagina).limit(por_pagina).all()
+    pedidos += consulta_pagos.order_by(PedidoCliente.criado_em.desc()).offset(
+        (page_pagos - 1) * por_pagina
+    ).limit(por_pagina).all()
     for pedido in pedidos:
         pedido.itens = json.loads(pedido.itens_json)
         pedido.pagamento = db.query(OperacaoRFID).filter_by(operacao_id=pedido.operacao_rfid_id).first() if pedido.operacao_rfid_id else None
     aviso = AVISOS_PAGAMENTO.get(request.query_params.get("aviso"))
     return templates.TemplateResponse(request, "pedidos_clientes.html",
-        {"request": request, "usuario": usuario, "pedidos": pedidos, "aviso": aviso})
+        {"request": request, "usuario": usuario, "pedidos": pedidos, "aviso": aviso,
+         "page_abertos": page_abertos, "page_pagos": page_pagos, "por_pagina": por_pagina,
+         "total_abertos": total_abertos, "total_pagos": total_pagos,
+         "total_paginas_abertos": max(1, (total_abertos + por_pagina - 1) // por_pagina),
+         "total_paginas_pagos": max(1, (total_pagos + por_pagina - 1) // por_pagina)})
 
 @router.post("/admin/pedidos-clientes/{codigo}/chamar")
 def chamar_cliente(codigo: str, db: Session = Depends(get_db), usuario=Depends(get_admin)):

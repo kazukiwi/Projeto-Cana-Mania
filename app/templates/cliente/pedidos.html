@@ -2,7 +2,8 @@
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ponto de compra | Canamania</title>
 <link rel="stylesheet" href="/static/css/vendas.css?v=payment-card-4">
-<link rel="stylesheet" href="/static/css/cliente-pdv.css?v=2">
+<link rel="stylesheet" href="/static/css/cliente-pdv.css?v=3">
+<link rel="stylesheet" href="/static/css/listagem.css?v=2">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 
 <link rel="stylesheet" href="/static/css/responsive.css?v=8">
@@ -14,7 +15,7 @@
         <a href="/cliente/cardapio" class="btn-voltar-historico"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Voltar ao Cardápio</a>
     </div>
 
-    <form id="pedido" data-sem-processando>
+    <form id="pedido" data-sem-processando data-produto-inicial="{{ produto_inicial_id or '' }}">
         <div class="pdv-layout-split cliente-pdv-layout">
             <section class="pdv-box-cadastro cliente-pdv-panel" aria-labelledby="titulo-produtos">
                 <h2 id="titulo-produtos"><i class="fa-solid fa-mug-hot" aria-hidden="true"></i> Cardápio</h2>
@@ -22,13 +23,14 @@
                 <a class="cliente-pdv-resumo-link" href="#titulo-resumo">Ir para o resumo da compra</a>
                 <div class="cliente-pdv-produtos">
                     {% for produto in produtos %}
-                    <div class="cliente-pdv-produto{% if produto.nome == "Cana Mix" %} cliente-pdv-produto-mix{% endif %}">
+                    <div data-produto-paginado class="cliente-pdv-produto{% if produto.nome == "Cana Mix" %} cliente-pdv-produto-mix{% endif %}">
                         <div><strong>{{ produto.nome }}</strong><small>R$ {{ '%.2f'|format(produto.preco or 0)|replace('.', ',') }}</small></div>
                         <label>Qtd<input aria-label="Quantidade de {{ produto.nome }}" type="number" min="0" max="99" value="0" data-produto="{{ produto.id }}" data-nome="{{ produto.nome }}" data-preco="{{ produto.preco or 0 }}"></label>
                         {% if produto.nome == "Cana Mix" %}<label class="cliente-pdv-mix-sabores" for="mix-sabores-{{ produto.id }}">Sabores do Mix (at&eacute; 2, sem custo adicional)<input id="mix-sabores-{{ produto.id }}" type="text" maxlength="100" data-mix-sabores="{{ produto.id }}" placeholder="Ex.: Morango AD, Lim&atilde;o Siciliano AD"><small>Separe os sabores por v&iacute;rgula. Escolha no m&aacute;ximo dois.</small></label>{% endif %}
                     </div>
                     {% else %}<p class="cliente-pdv-vazio">Nenhum produto disponível no momento.</p>{% endfor %}
                 </div>
+                {% include "partials/paginacao_produtos.html" %}
             </section>
 
             <section class="pdv-box-carrinho cliente-pdv-panel" aria-labelledby="titulo-resumo">
@@ -68,5 +70,5 @@
     </section>
 </main>
 <footer class="main-footer"><p>&copy; 2026 Canamania. Gestão de consumos.</p></footer>
-<script src="/static/javascript/som-pagamento.js?v=1"></script><script src="/static/javascript/cliente_pedidos.js?v=mix-sabores-1" defer></script>
+<script src="/static/javascript/som-pagamento.js?v=1"></script><script src="/static/javascript/paginacao_produtos.js?v=1" defer></script><script src="/static/javascript/cliente_pedidos.js?v=paginacao-1" defer></script>
 </body></html>

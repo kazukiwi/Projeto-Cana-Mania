@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" href="/static/img/image.ico" type="image/x-icon">
     <title>PDV - Nova Venda</title>
-    <link rel="stylesheet" href="/static/css/vendas.css?v=pagamento-card-4">
+    <link rel="stylesheet" href="/static/css/vendas.css?v=fidelidade-2">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
     <script src="/static/javascript/confirmar_saida.js" defer></script>
 
@@ -62,9 +62,9 @@
             <div class="pdv-box-cadastro" style="flex: 1; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
 
                 <div class="form-group" style="margin-bottom: 15px;">
-                    <label for="select-cliente" style="display:block; font-weight:bold; margin-bottom:5px;">Cliente</label>
+                    <label for="select-cliente" style="display:block; font-weight:bold; margin-bottom:5px;">Canamaníaco</label>
                     <select id="select-cliente" name="cliente_id" form="form-finalizar-real" style="width:100%; padding:10px; border:1px solid #ccc; border-radius:6px; background-color: white;">
-                        <option value="0">Venda Balcão (Sem identificação)</option>
+                        <option value="">Venda Balcão (Sem identificação)</option>
                         {% for cliente in canamaniacos %}
                         <option value="{{ cliente.id }}" data-pontos="{{ cliente.pontos }}">
                             {{ cliente.nome }} · {{ cliente.pontos }} ponto(s)
@@ -74,8 +74,8 @@
                 </div>
                 <div class="form-group" style="margin:-4px 0 16px;">
                     <label for="pontos-resgatar" style="display:block;font-weight:bold;margin-bottom:5px;">Resgatar pontos (100 pontos = R$ 1,00)</label>
-                    <input id="pontos-resgatar" name="pontos_resgatar" type="number" min="0" step="1" value="0" form="form-finalizar-real" style="width:100%;padding:10px;border:1px solid #ccc;border-radius:6px;">
-                    <small id="saldo-pontos">Selecione um Canamaniaco para consultar o saldo.</small>
+                    <input id="pontos-resgatar" name="pontos_resgatar" type="number" min="0" max="0" step="1" value="0" aria-describedby="saldo-pontos" disabled form="form-finalizar-real" style="width:100%;padding:10px;border:1px solid #ccc;border-radius:6px;">
+                    <small id="saldo-pontos" aria-live="polite">Selecione um Canamaníaco para consultar o saldo.</small>
                 </div>
                 <div class="form-group" style="margin:-4px 0 16px;">
                     <label for="funcionario-comprador" style="display:block; font-weight:bold; margin-bottom:5px;">Funcion&#225;rio comprador</label>
@@ -318,7 +318,7 @@
     <script id="estoque-filiais" type="application/json">{ {% for produto in produtos %}"{{ produto.id }}":{ {% for filial in filiais %}{{ filial|tojson }}:{{ estoque_filiais.get((produto.id, filial), 0) }}{% if not loop.last %},{% endif %}{% endfor %} }{% if not loop.last %},{% endif %}{% endfor %} }</script>
     <script src="/static/javascript/som-pagamento.js?v=1"></script>
     <script src="/static/javascript/pix.js?v=fidelidade-1"></script>
-    <script src="/static/javascript/vendas.js?v=pagamento-som-1"></script>
+    <script src="/static/javascript/vendas.js?v=fidelidade-2"></script>
     <script type="application/x-disabled">
         let carrinho = [];
 

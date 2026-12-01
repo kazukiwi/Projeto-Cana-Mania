@@ -75,13 +75,15 @@ def cardapio(request: Request, db: Session = Depends(get_db), usuario=Depends(ge
 
 
 @router.get("/pdv")
-def ponto_de_compra(request: Request, db: Session = Depends(get_db), usuario=Depends(get_usuario_logado)):
+def ponto_de_compra(request: Request, adicionar: int | None = None,
+                    db: Session = Depends(get_db), usuario=Depends(get_usuario_logado)):
     exigir_canamaniaco(usuario)
     produtos = produtos_do_cardapio(db)
     vendas = db.query(Venda).filter_by(usuario_id=usuario["id"]).order_by(Venda.id.desc()).limit(20).all()
     return templates.TemplateResponse(request, "cliente/pedidos.html", {
         "request": request, "usuario": usuario, "produtos": produtos,
         "filiais": FILIAIS, "vendas": vendas,
+        "produto_inicial_id": adicionar if any(p.id == adicionar for p in produtos) else None,
     })
 
 @router.post("/pedidos")
